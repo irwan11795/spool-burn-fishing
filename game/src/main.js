@@ -287,17 +287,24 @@ function chip(x, y, w, label, sub, fill, fg) {
 }
 
 function drawBanner() {
-  ctx.fillStyle = NAVY; ctx.fillRect(0, 0, W, 56);
+  ctx.fillStyle = NAVY; ctx.fillRect(0, 0, W, 46);
   text('EVERY RUN STRIPS 14m — PALM (P) → 2m · SNAP AT 0m',
-    W / 2, 29, 32, '#ffe9a8', 'center', 900);
+    W / 2, 24, 30, '#ffe9a8', 'center', 900);
 }
 function drawTitle() {
-  ctx.fillStyle = CREAM; ctx.fillRect(0, 56, W, 52);
-  text('SPOOL BURN', 24, 83, 44, INK, 'left', 900);
-  text(`N${S.day}/${DAYS} · ${clockStr()}`, 408, 83, 22, TEAL, 'left');
-  chip(560, 60, 190, `LINE ${Math.max(0, Math.round(S.lineLeft))}m / 40m`, S.lineLeft <= 10 ? 'SNAP AT 0m — PALM (P)!' : 'RUNS STRIP IT', S.lineLeft <= 10 ? '#f6d8c8' : GOLD, INK);
-  chip(762, 60, 170, `${S.coins.toLocaleString()}c`, 'COINS', '#fff', INK);
-  chip(944, 60, 312, `${S.bossesLanded.length}/3 BOSSES LANDED`, 'FIRST TO 3 WINS THE WEEK', '#f6d8c8', INK);
+  // Clean tab bar, like a catch-card app: Strike / Gear / Spots / Fish log.
+  ctx.fillStyle = CREAM; ctx.fillRect(0, 46, W, 56);
+  text('SPOOL BURN', 24, 75, 40, INK, 'left', 900);
+  const tabs = [['STRIKE (F)', 'fish'], ['GEAR (S)', 'shop'], ['SPOTS 1-6', 'spots'], ['FISH LOG (M)', 'dex']];
+  tabs.forEach(([label, mode], i) => {
+    const x = 372 + i * 148, active = S.mode === mode;
+    rr(x, 56, 138, 38, 19, active ? INK : '#fff', INK);
+    text(label, x + 69, 76, 16, active ? '#ffe9a8' : INK, 'center', 900);
+  });
+  rr(976, 56, 130, 38, 19, GOLD, INK);
+  text(`LINE ${Math.max(0, Math.round(S.lineLeft))}m`, 1041, 76, 19, INK, 'center', 900);
+  rr(1116, 56, 140, 38, 19, '#fff', INK);
+  text(`${S.coins.toLocaleString()}c · N${S.day}`, 1186, 76, 18, INK, 'center', 900);
 }
 function planLine() {
   const f = S.fish || S.landedFish;
@@ -306,8 +313,8 @@ function planLine() {
   return `PLAN cast → ${target.name} RUNS 40−14=26m · PALM → 2m · +${target.kg * target.price}c`;
 }
 function drawPlan() {
-  rr(16, 114, W - 32, 50, 10, INK);
-  text(planLine(), W / 2, 140, 26, '#ffe9a8', 'center', 900);
+  rr(16, 108, W - 32, 44, 10, INK);
+  text(planLine(), W / 2, 131, 25, '#ffe9a8', 'center', 900);
 }
 
 // Painted night: star sky, moon-clock, clock tower, layered hills and sea.
@@ -615,18 +622,15 @@ function drawFisher(x, y) {
 }
 function drawArena() {
   drawBackdrop();
-  text(SPOTS[S.spot].name, 24, 190, 24, '#ffe9a8', 'left', 900);
-  text(`rod ${RODS[S.rod].name} · snap ${snapAt()}%`, 24, 218, 17, '#fff', 'left', 700);
+  rr(16, 164, 300, 40, 20, 'rgba(22,41,77,.82)');
+  text(`${SPOTS[S.spot].name} · ${clockStr()}`, 166, 185, 18, '#ffe9a8', 'center', 900);
   const rod = drawFisher(150, 392);
-  rr(16, 496, 308, 134, 10, 'rgba(255,246,221,.94)', INK);
-  text('RIG · LEDGER', 30, 516, 17, RED, 'left', 900);
-  text(`${RODS[S.rod].name.split(' ')[0]} snap ${snapAt()}% × ${BAITS[S.bait].name}`, 30, 542, 15, INK, 'left', 800);
+  // One clean rig pill under the pier — no stacked ledger.
+  rr(16, 556, 330, 44, 22, 'rgba(255,246,221,.95)', INK);
   const match = baitMatches(S.fish || S.landedFish);
-  text(`climb ${rigClimb().toFixed(1)}/s · boss hook ${bossHookPct()}%${match ? ' · BAIT MATCH ✓' : ''}`, 30, 566, 15, match ? TEAL : INK, 'left', 800);
-  text(`dex ${S.dex.size}/${SPECIES} · crate +${crateValue()}c · chum x${S.chum}`, 30, 590, 15, INK, 'left', 800);
-  text(`rival ${S.rivalBosses}/3 · you ${S.bossesLanded.length}/3 · ${clockStr()}`, 30, 612, 15, INK, 'left', 800);
+  text(`${RODS[S.rod].name} · ${BAITS[S.bait].name}${match ? ' ✓ MATCH' : ''}`, 181, 579, 16, match ? TEAL : INK, 'center', 900);
   const f = S.fish || S.landedFish;
-  const fx = 828, fy = 428;
+  const fx = S.phase === 'landed' ? 672 : 828, fy = 428;
   // bent rod under load + guides + reel with spool, handle, drag knob
   const bend = f ? 46 : 8;
   ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.lineCap = 'round';
@@ -647,15 +651,29 @@ function drawArena() {
   ctx.beginPath(); ctx.moveTo(rod.gripX - 6, rod.gripY + 26); ctx.lineTo(rod.gripX + 22, rod.gripY + 44); ctx.stroke();
   ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(rod.gripX + 26, rod.gripY + 47, 8, 0, 7); ctx.fill();
   ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(rod.gripX - 6, rod.gripY + 26, 6, 0, 7); ctx.fill();
-  if (f && S.tension > 85) {
-    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 4;
-    [0, 1, 2].forEach(i => { ctx.beginPath(); ctx.arc(rod.gripX - 16 + i * 14, rod.gripY - 6 - i * 16, 9 + i * 4, 3.4, 6.1); ctx.stroke(); });
-    rr(rod.gripX - 66, rod.gripY + 62, 190, 34, 9, RED, INK);
-    text('DRAG SCREAMING!', rod.gripX + 29, rod.gripY + 80, 17, '#fff', 'center', 900);
+  if (f && S.phase === 'fight') {
+    // The spool burns: heat glow + smoke wisps scale with tension.
+    const heat = Math.min(1, S.tension / 100);
+    const hg = ctx.createRadialGradient(rod.gripX - 6, rod.gripY + 26, 4, rod.gripX - 6, rod.gripY + 26, 30 + heat * 46);
+    hg.addColorStop(0, `rgba(255,${Math.round(190 - heat * 110)},60,${0.35 + heat * 0.5})`);
+    hg.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(rod.gripX - 6, rod.gripY + 26, 30 + heat * 46, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    const wisps = S.tension > 85 ? 4 : 3;
+    for (let i = 0; i < wisps; i++) {
+      ctx.beginPath();
+      ctx.moveTo(rod.gripX - 18 + i * 13, rod.gripY + 2);
+      ctx.quadraticCurveTo(rod.gripX - 30 + i * 16, rod.gripY - 34 - i * 10, rod.gripX - 8 + i * 15, rod.gripY - 62 - i * 16);
+      ctx.stroke();
+    }
+    if (S.tension > 60) {
+      rr(rod.gripX - 76, rod.gripY + 62, 210, 36, 18, S.tension > 85 ? RED : '#e87a3d', INK);
+      text(S.tension > 85 ? 'DRAG SCREAMING!' : 'SPOOL BURNING…', rod.gripX + 29, rod.gripY + 81, 17, '#fff', 'center', 900);
+    }
   }
   const tipX = rod.tipX, tipY = rod.tipY + bend * 0.5;
   if (f) {
-    const mouthX = fx - 222 * (f.boss ? 1.14 : 0.82), mouthY = fy + 8;
+    const mouthX = fx - 222 * (f.boss ? 1.28 : 0.9), mouthY = fy + 8;
     const entryX = 618, entryY = 468;
     // taut line: reel -> rod tip -> splash entry -> hook in the mouth
     ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 6;
@@ -673,27 +691,32 @@ function drawArena() {
       ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(sx + 10, sy - 26, 4, 0, 7); ctx.fill();
     });
     ctx.save(); ctx.translate(fx, fy); ctx.rotate(-0.07); ctx.translate(-fx, -fy);
-    drawFish(fx, fy, f.boss ? 1.14 : 0.82, f.color, 1, f.name);
+    drawFish(fx, fy, f.boss ? 1.28 : 0.9, f.color, 1, f.name);
     ctx.restore();
     // barbed hook + lure at the mouth
     ctx.strokeStyle = GOLD; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(mouthX + 4, mouthY + 8, 10, 3.6, 6.4); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(mouthX + 12, mouthY + 2); ctx.lineTo(mouthX + 20, mouthY - 6); ctx.stroke();
     ctx.fillStyle = RED; ctx.beginPath(); ctx.ellipse(mouthX - 12, mouthY - 4, 13, 6, -0.5, 0, 7); ctx.fill();
-    text(`${f.kg} kg`, fx + 16, fy - 36, 66, INK, 'center', 900);
-    text(`+${f.kg * f.price}c`, fx + 16, fy + 36, 54, RED, 'center', 900);
+    text(`${f.kg} kg`, fx + 30, fy - 40, 72, INK, 'center', 900);
+    text(`+${f.kg * f.price}c`, fx + 30, fy + 42, 58, RED, 'center', 900);
     rr(fx - 210, 196, 420, 46, 10, '#fff', INK);
     text(`${f.boss ? 'BOSS · ' : ''}${f.name}`, fx, 220, 24, INK, 'center', 900);
     const hint = m => m === 'RUN' ? 'strips 14m — PALM cuts to 2m!' : m === 'STRIKE' ? 'GIVE LINE or FEINT (X)' : m === 'DIVE' ? 'deep, -4m — REEL' : 'shake +10 — GIVE LINE';
     chip(fx - 238, 250, 230, `NEXT: ${S.intent[0]}`, hint(S.intent[0]), '#f6d8c8', INK);
     chip(fx + 8, 250, 230, `THEN: ${S.intent[1]}`, hint(S.intent[1]), '#fff', INK);
     if (S.phase === 'landed') {
-      rr(872, 330, 292, 196, 14, '#fff', INK);
-      text('LANDED RECEIPT', 1018, 358, 22, RED, 'center', 900);
-      text(f.name, 1018, 392, 21, INK, 'center', 900);
-      text(`${f.kg} kg x ${f.price}c = +${f.kg * f.price}c`, 1018, 426, 23, TEAL, 'center', 900);
-      text('CRATE (K) sell at market', 1018, 462, 17, INK, 'center', 800);
-      text('LET GO (G) calm the water', 1018, 490, 17, INK, 'center', 800);
+      // Clean catch card: one payoff number, receipt underneath.
+      rr(848, 316, 316, 232, 18, '#fff', INK);
+      rr(848, 316, 316, 52, 18, GOLD);
+      text('★ LANDED! ★', 1006, 343, 30, INK, 'center', 900);
+      text(`+${f.kg * f.price}c`, 1006, 412, 64, RED, 'center', 900);
+      text(`${f.name} · ${f.kg} kg × ${f.price}c`, 1006, 456, 19, INK, 'center', 900);
+      text(`bosses ${S.bossesLanded.length}/3 · rival ${S.rivalBosses}/3`, 1006, 484, 17, TEAL, 'center', 800);
+      rr(872, 500, 128, 36, 18, INK);
+      text('CRATE (K)', 936, 519, 16, '#ffe9a8', 'center', 900);
+      rr(1012, 500, 128, 36, 18, '#fff', INK);
+      text('LET GO (G)', 1076, 519, 16, INK, 'center', 900);
     }
   } else {
     // cast arc, bobber splash rings, boss shadow rising to the bite
@@ -781,52 +804,50 @@ function drawFooter() {
   });
 }
 function drawDex() {
-  drawBackdrop();
-  ctx.fillStyle = 'rgba(22,41,77,.55)'; ctx.fillRect(0, 164, W, 484);
-  text(`FISH DEX ${S.dex.size}/${SPECIES} · MARKET CRATE`, 24, 196, 30, '#ffe9a8', 'left', 900);
-  let y = 242;
-  S.crate.forEach(f => {
-    rr(24, y - 20, 700, 42, 8, '#fff', INK);
-    text(f.name, 44, y, 21, INK, 'left', 800);
-    text(`${f.kg} kg x ${f.price}c = ${f.kg * f.price}c`, 704, y, 21, TEAL, 'right', 900);
-    y += 50;
+  // Fish log: clean catch-card grid, crate sell bar at the bottom.
+  ctx.fillStyle = '#f7ecd2'; ctx.fillRect(0, 152, W, 496);
+  text(`FISH LOG ${S.dex.size}/${SPECIES} caught`, 24, 184, 32, INK, 'left', 900);
+  text(`bosses ${S.bossesLanded.length}/3 · rival SABLE MARA ${S.rivalBosses}/3`, 1256, 184, 20, TEAL, 'right', 900);
+  const caught = [...S.dex].slice(0, 12);
+  caught.forEach((name, i) => {
+    const x = 24 + (i % 4) * 312, y = 212 + Math.floor(i / 4) * 118;
+    const spot = SPOTS.find(sp => sp.fish.some(f => f[0] === name));
+    const row = spot.fish.find(f => f[0] === name);
+    rr(x, y, 296, 104, 14, '#fff', INK);
+    drawFish(x + 76, y + 52, 0.2, spot.hue, 1, name);
+    text(name, x + 148, y + 34, 15, INK, 'left', 900);
+    text(`${row[1]} kg · ${row[2]}c/kg`, x + 148, y + 60, 15, TEAL, 'left', 800);
+    text(spot.name, x + 148, y + 82, 12, '#8a8474', 'left', 700);
   });
-  rr(24, y - 16, 700, 52, 8, INK);
-  text(`SELL CRATE = +${crateValue()}c  (press L) · coins only arrive here`, 374, y + 10, 23, '#ffe9a8', 'center', 900);
-  rr(748, 220, 508, 210, 12, '#fff', INK);
-  text('THE WINNING NIGHTS', 1002, 248, 24, RED, 'center', 900);
-  (S.chainText || '').split('\n').forEach((line, i) => text(line, 1002, 288 + i * 34, 20, INK, 'center', 800));
-  SPOTS.forEach((s, i) => {
-    const x = 748 + (i % 2) * 258, yy = 448 + Math.floor(i / 2) * 62;
-    const got = s.fish.filter(([n]) => S.dex.has(n)).length;
-    rr(x, yy, 250, 54, 8, 'rgba(255,255,255,.92)', INK);
-    text(s.name, x + 125, yy + 17, 15, INK, 'center', 900);
-    text(`${got}/10 caught`, x + 125, yy + 38, 15, TEAL, 'center', 800);
-  });
-  if (S.msg) { rr(24, 592, 700, 40, 10, 'rgba(255,246,221,.96)', INK); text(S.msg, 374, 613, 17, INK, 'center', 700); }
+  rr(24, 574, 1232, 58, 14, INK);
+  text(`CRATE ${S.crate.length} fish = +${crateValue()}c · SELL (L) → ${S.coins + crateValue()}c · coins only arrive at market`,
+    640, 604, 24, '#ffe9a8', 'center', 900);
 }
 function drawShop() {
-  drawBackdrop();
-  ctx.fillStyle = 'rgba(243,226,184,.88)'; ctx.fillRect(0, 164, W, 484);
-  text('ROD & BAIT SHOP — keys 1-6 buy rods, 7 8 9 0 - buy baits', 24, 196, 28, INK, 'left', 900);
+  // Gear: clean card grid — rods on top, baits below, chain bar at bottom.
+  ctx.fillStyle = '#f7ecd2'; ctx.fillRect(0, 152, W, 496);
+  text('GEAR — rods 1-6 · baits 7 8 9 0 -', 24, 184, 32, INK, 'left', 900);
+  text(`${S.coins.toLocaleString()}c`, 1256, 184, 26, RED, 'right', 900);
   RODS.forEach((r, i) => {
-    const y = 242 + i * 62;
-    const owned = S.ownedRods[i], eq = S.rod === i;
-    rr(24, y - 26, 760, 54, 10, eq ? GOLD : '#fff', INK);
-    text(`${i + 1}. ${r.name}`, 44, y, 22, INK, 'left', 900);
-    text(`snap ${100 + r.snapMargin}% · power ${r.power}`, 440, y, 19, TEAL, 'left', 800);
-    text(eq ? 'EQUIPPED' : owned ? 'OWNED' : `${r.price}c`, 764, y, 20, eq ? INK : RED, 'right', 900);
+    const x = 24 + (i % 3) * 416, y = 212 + Math.floor(i / 3) * 132;
+    const eq = S.rod === i, owned = S.ownedRods[i];
+    rr(x, y, 400, 118, 14, eq ? GOLD : '#fff', INK);
+    ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + 24, y + 92); ctx.quadraticCurveTo(x + 90, y + 30, x + 150, y + 22); ctx.stroke();
+    ctx.fillStyle = '#2c3e63'; ctx.beginPath(); ctx.arc(x + 44, y + 84, 15, 0, 7); ctx.fill();
+    text(`${i + 1}. ${r.name}`, x + 176, y + 34, 20, INK, 'left', 900);
+    text(`snap ${100 + r.snapMargin}% · power ${r.power}`, x + 176, y + 62, 17, TEAL, 'left', 800);
+    text(eq ? 'EQUIPPED' : owned ? 'OWNED' : `${r.price}c`, x + 176, y + 90, 18, eq ? INK : RED, 'left', 900);
   });
   BAITS.forEach((b, i) => {
-    const y = 242 + i * 62;
-    rr(808, y - 26, 448, 54, 10, S.bait === i ? GOLD : '#fff', INK);
-    text(`${BAIT_KEYS[i]}. ${b.name}`, 828, y - 8, 19, INK, 'left', 900);
-    text(`boss +${Math.round(b.attract * 100)}% · tension x${b.damp}${b.still ? ' · clock holds 2nd cast' : ''}`, 828, y + 15, 15, TEAL, 'left', 800);
-    text(S.ownedBaits[i] ? (S.bait === i ? 'IN USE' : 'OWNED') : `${b.price}c`, 1236, y, 18, RED, 'right', 900);
+    const x = 24 + i * 250, y = 492;
+    rr(x, y, 234, 76, 14, S.bait === i ? GOLD : '#fff', INK);
+    text(`${BAIT_KEYS[i]}. ${b.name}`, x + 117, y + 24, 17, INK, 'center', 900);
+    text(`boss +${Math.round(b.attract * 100)}% · tension x${b.damp}`, x + 117, y + 50, 15, TEAL, 'center', 800);
   });
-  rr(808, 556, 448, 80, 10, INK);
-  (S.chainText || '').split('\n').slice(0, 2).forEach((line, i) => text(line, 1032, 580 + i * 28, 17, '#ffe9a8', 'center', 800));
-  if (S.msg) text(S.msg, 404, 628, 17, INK, 'center', 700);
+  rr(24, 584, 1232, 52, 14, INK);
+  text('SELL CRATE +315c → BLUEFIN +720c → TARPON +630c = 2,049c ≥ SPOOL SCEPTER 2,000c',
+    640, 611, 23, '#ffe9a8', 'center', 900);
 }
 function draw() {
   ctx.fillStyle = CREAM; ctx.fillRect(0, 0, W, H);
@@ -936,10 +957,10 @@ function preset(n) {
     S.tension = 24; S.dist = 0; S.stamina = 0; S.lineLeft = 31;
     S.intent = ['RUN', 'DIVE'];
     S.msg = 'BLUEFIN TUNA landed with 31m to spare — crate her for +720c.';
-  } else { // shop / log
-    S.mode = 'shop'; S.day = 4; S.hour = 21; S.coins = 699; S.spot = 0;
-    S.crate = []; S.bossesLanded = [];
-    S.msg = 'Crate sold +315c. GEAR WORM in use — EMBER SHRIMP 110c next (key 0).';
+  } else { // fish log catch-card grid, crate ready to sell
+    S.mode = 'dex'; S.day = 4; S.hour = 21; S.coins = 384; S.spot = 0;
+    S.crate = crateFish; S.bossesLanded = [];
+    S.msg = 'Sell the crate +315c, then hunt BLUEFIN TUNA.';
   }
 }
 const q = new URLSearchParams(location.search);
