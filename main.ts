@@ -20,7 +20,7 @@ import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
 
-// TIDE LEDGER entry configuration — this entry's own authored settings.
+// SPOOL BURN entry configuration — this entry's own authored settings.
 const ENTRY = {
   title: 'SPOOL BURN — 60 Real Species, 12 Bosses, and Every Run Strips 40m of Line',
   competition: 'best-fishing-game-20261213-1200',
@@ -32,9 +32,9 @@ const ENTRY = {
   baits: 5,
   rods: 6,
   days: 7, // nights 21:00-06:00, wound cast by cast
-  rule: 'Every run strips your line — palm the spool to stop it, snap at 0m',
+  rule: 'Every run strips your line — palm the spool cuts strip 14m to 2m, snap at 0m',
   economy: 'one path only: coins arrive when the crate sells at market',
-  counterplay: 'REEL winds line back, GIVE LINE strips, PALM SPOOL stops the run, FEINT strike = 0, CHUM -18, LET GO calms',
+  counterplay: 'REEL winds line back, GIVE LINE strips, PALM SPOOL cuts strip 14m to 2m (+6+4), FEINT strike = 0, CHUM -18, LET GO calms',
   rival: 'SABLE MARA',
   legend: 'BLUEFIN TUNA',
 } as const;
