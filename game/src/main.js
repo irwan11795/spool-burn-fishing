@@ -1,31 +1,30 @@
-// CLOCKWORK TIDE — a fishing game about winding the sea.
-// THE ONE RULE: every cast winds the sea clock +1 hour, and bosses bite
-// ONLY at midnight (00:00). A night starts at 21:00, so three ordinary
-// casts bring midnight — plan your casts, because one cast too many and
-// the boss window is gone until tomorrow night. Landing pays nothing by
-// itself: coins arrive only when the crate sells at market (sell-only).
+// SPOOL BURN — a fishing game about a burning spool.
+// THE ONE RULE: every RUN strips 14m of your 40m line — PALM THE SPOOL
+// (P) cuts that strip to 2m at +6 tension now and +4 when the run hits,
+// and the line snaps at 0m. REEL (hold) winds line back +5m/s but raises
+// tension; GIVE LINE (release) drops tension but strips line. Keep the
+// tension needle in the green 45-85% to drain the fish; ease off in
+// danger. Landing pays nothing by itself: coins arrive only when the
+// crate sells at market (sell-only).
 //
 // Systems, all real in the code below:
-// - 48 named fish: 6 spots x 8 species, each with base kg and price c/kg.
-// - 6 bosses, one per spot. A boss can hook only on a cast that lands the
-//   sea clock exactly on 00:00 in its spot (65% + bait attract then).
-//   Every boss in the footer can really be caught; none is decorative.
-// - 5 baits: attract adds midnight boss-hook chance, damp scales tension
-//   climb while you HOLD, and STILLWATER ROE holds the clock still on
-//   every second cast (the delay counterplay — stay near midnight).
-// - 6 rods with real snap margin: the line snaps at 100 + margin tension,
-//   power scales how fast distance closes while you HOLD.
-// - Fight counterplay: HOLD reels, SLACK eases, CHUM dumps 18 tension,
-//   FEINT makes the NEXT move add 0 tension and costs 8 stamina, and
-//   LET GO on a landed fish rewinds the sea clock 1 hour. Intent is
-//   shown NEXT then THEN (CIRCLE, STRIKE, DIVE, SHAKE) and changes the
-//   right verb.
-// - Shop: rods on keys 1-6, baits on 7,8,9,0,- (or click a bait row);
-//   buying spends coins, marks owned, equips; Q cycles owned baits.
-// - The week is real: nights run 21:00-06:00 wound cast by cast, then
-//   the day rolls. Rival SABLE MARA starts at 0 and lands a boss as
-//   nights 3, 5 and 7 end, so every night stays playable and her third
-//   boss arrives only as night 7 ends. First to 3 bosses wins the week.
+// - 60 real species: 6 spots x 10 species, each base kg and price c/kg.
+// - 12 bosses, two per spot (BLUEFIN TUNA 180kg to MEKONG CATFISH);
+//   every boss in the footer can really be caught, none decorative.
+// - 5 baits: attract raises boss-hook chance, damp scales tension
+//   climb while you REEL, STILLWATER ROE holds the night clock still
+//   on every second cast.
+// - 6 rods with real snap margin: line snaps at 100 + margin tension,
+//   power scales distance closed while you REEL in the green.
+// - Fight counterplay: REEL, GIVE LINE, PALM (P, strip 14m->2m,
+//   +6+4 tension), CHUM (C, -18 tension), FEINT (X, NEXT strike adds
+//   0, stamina -8), LET GO (G, calms the water). Intent NEXT then
+//   THEN (RUN, DIVE, STRIKE, SHAKE) changes the right verb.
+// - Shop: rods keys 1-6, baits 7,8,9,0,- or click; Q cycles baits.
+// - The week is live: every cast winds the night clock +1 hour from
+//   21:00; at 06:00 the night ends and the day rolls. Rival SABLE
+//   MARA starts at 0 and lands a boss as nights 3, 5 and 7 end.
+//   First to 3 bosses wins the week.
 'use strict';
 
 const W = 1280, H = 800;
@@ -78,7 +77,7 @@ const SPOTS = [
     ['Mangrove Jack', 8, 15], ['Threadfin Salmon', 12, 15],
   ] },
 ];
-// Every boss: one per spot, bites only when a cast lands the clock on 00:00.
+// Every boss: two per spot, hookable on any cast (bait attract raises the chance).
 const BOSSES = [
   { name: 'BLUEFIN TUNA', spot: 0, kg: 180, price: 4, color: '#3f6fb8' },
   { name: 'ATLANTIC TARPON', spot: 0, kg: 70, price: 9, color: '#b8c8d8' },
@@ -101,7 +100,7 @@ const RODS = [ // snapMargin: line snaps at 100 + margin. power: distance closed
   { name: 'ECLIPSE LANCE', price: 1400, snapMargin: 16, power: 16 },
   { name: 'SPOOL SCEPTER', price: 2000, snapMargin: 22, power: 20 },
 ];
-const BAITS = [ // attract: added midnight boss chance. damp: tension climb. still: clock holds every 2nd cast.
+const BAITS = [ // attract: added boss-hook chance. damp: tension climb. still: night clock holds every 2nd cast.
   { name: 'CRUMB', price: 0, attract: 0, damp: 1.0, still: false },
   { name: 'MOON MAGGOT', price: 30, attract: 0.05, damp: 0.95, still: false },
   { name: 'GEAR WORM', price: 60, attract: 0.10, damp: 0.9, still: false },
@@ -153,7 +152,7 @@ function endNight() {
     S.msg = ended >= DAYS
       ? `Night ${DAYS} ended: SABLE MARA landed her third boss — rival ${S.rivalBosses}/3, you ${S.bossesLanded.length}/3.`
       : `Night ${S.day}: SABLE MARA landed a boss as night ${ended} ended — rival ${S.rivalBosses}/3, you ${S.bossesLanded.length}/3.`;
-  } else if (S.day <= DAYS) S.msg = `Night ${S.day} of ${DAYS}, 21:00. Three casts to midnight.`;
+  } else if (S.day <= DAYS) S.msg = `Night ${S.day} of ${DAYS}, 21:00 — every cast winds the clock +1h.`;
   checkEnd();
 }
 function hookFish() {
@@ -169,7 +168,7 @@ function hookFish() {
 function startFight(f) {
   S.fish = f; S.phase = 'fight'; S.tension = 38; S.dist = 26; S.stamina = 100; S.lineLeft = 40;
   S.intent = pickIntent(); S.intentTimer = 3.2;
-  S.msg = f.boss ? `${f.name}, ${f.kg} kg — she RUNS and strips your line. PALM THE SPOOL (P) to stop her!` : `${f.name} hooked — watch your line, snap at 0m.`;
+  S.msg = f.boss ? `${f.name}, ${f.kg} kg — she RUNS and strips your line. PALM THE SPOOL (P) cuts her strip 14m to 2m!` : `${f.name} hooked — watch your line, snap at 0m.`;
 }
 function pickIntent() {
   const moves = [['RUN', 'DIVE'], ['RUN', 'STRIKE'], ['DIVE', 'RUN'], ['SHAKE', 'RUN']];
@@ -217,7 +216,7 @@ function buyBait(i) {
 }
 function checkEnd() {
   if (S.over) return;
-  if (S.bossesLanded.length >= 3) S.over = { win: true, why: `You landed 3 midnight bosses on night ${S.day} — the week is yours.` };
+  if (S.bossesLanded.length >= 3) S.over = { win: true, why: `You landed 3 bosses on night ${S.day} — the week is yours.` };
   else if (S.rivalBosses >= 3) S.over = { win: false, why: 'SABLE MARA landed her third boss first.' };
   else if (S.day > DAYS) S.over = { win: false, why: `Night ${DAYS} ended with ${S.bossesLanded.length}/3 bosses landed.` };
 }
@@ -241,7 +240,7 @@ function update(now) {
         if (S.intent[0] === 'STRIKE') S.tension += S.feinted ? 0 : 16;
         if (S.intent[0] === 'DIVE') { S.dist += 6; S.tension += 6; S.lineLeft -= 4; }
         if (S.intent[0] === 'SHAKE') S.tension += 10;
-        if (S.intent[0] === 'RUN') { const strip = S.palmed ? 2 : 14; S.lineLeft -= strip; S.dist += strip * 0.7; S.tension += S.palmed ? 4 : 10; S.msg = S.palmed ? 'PALMED — the run stops at the spool!' : `SHE RUNS — ${strip}m of line stripped!`; }
+        if (S.intent[0] === 'RUN') { const strip = S.palmed ? 2 : 14; S.lineLeft -= strip; S.dist += strip * 0.7; S.tension += S.palmed ? 4 : 10; S.msg = S.palmed ? 'PALMED — strip cut 14m to 2m, tension +4!' : `SHE RUNS — ${strip}m of line stripped!`; }
         S.palmed = false;
         S.feinted = false;
         S.intent = [S.intent[1], pickIntent()[1]]; S.intentTimer = 3.2;
@@ -277,20 +276,20 @@ function chip(x, y, w, label, sub, fill, fg) {
 
 function drawBanner() {
   ctx.fillStyle = NAVY; ctx.fillRect(0, 0, W, 56);
-  text('EVERY RUN STRIPS YOUR LINE — PALM THE SPOOL TO STOP IT, SNAP AT 0m',
+  text('EVERY RUN STRIPS 14m OF LINE — PALM (P) CUTS IT TO 2m, SNAP AT 0m',
     W / 2, 29, 27, '#ffe9a8', 'center', 900);
 }
 function drawTitle() {
   ctx.fillStyle = CREAM; ctx.fillRect(0, 56, W, 52);
   text('SPOOL BURN', 24, 83, 44, INK, 'left', 900);
-  text(`NIGHT ${S.day}/${DAYS}`, 430, 83, 22, TEAL, 'left');
+  text(`N${S.day}/${DAYS} · ${clockStr()}`, 408, 83, 22, TEAL, 'left');
   chip(560, 60, 190, `LINE ${Math.max(0, Math.round(S.lineLeft))}m / 40m`, S.lineLeft <= 10 ? 'SNAP AT 0m — PALM (P)!' : 'RUNS STRIP IT', S.lineLeft <= 10 ? '#f6d8c8' : GOLD, INK);
   chip(762, 60, 170, `${S.coins.toLocaleString()}c`, 'COINS', '#fff', INK);
   chip(944, 60, 312, `${S.bossesLanded.length}/3 BOSSES LANDED`, 'FIRST TO 3 WINS THE WEEK', '#f6d8c8', INK);
 }
 function planLine() {
   const f = S.fish || S.landedFish;
-  if (f) return `PLAN: LINE 40m - RUN 14m = 26m LEFT · PALM (P) stops the run · ${f.kg} kg x ${f.price}c = CRATE + SELL +${f.kg * f.price}c`;
+  if (f) return `PLAN: LINE 40m - RUN 14m = 26m LEFT · PALM (P) strip 14m→2m (+6+4) · ${f.kg} kg x ${f.price}c = CRATE + SELL +${f.kg * f.price}c`;
   const target = BOSSES.find(b => !S.bossesLanded.includes(b.name));
   return `PLAN: cast → bite → ${target.name} RUNS: 40m - 14m = 26m · PALM (P) · ${target.kg} kg x ${target.price}c = +${target.kg * target.price}c`;
 }
@@ -323,7 +322,7 @@ function drawBackdrop() {
   ctx.fillStyle = '#274268'; ctx.beginPath(); ctx.moveTo(0, 430);
   ctx.quadraticCurveTo(220, 350, 460, 418); ctx.quadraticCurveTo(720, 478, 980, 404);
   ctx.quadraticCurveTo(1140, 362, 1280, 420); ctx.lineTo(1280, 470); ctx.lineTo(0, 470); ctx.closePath(); ctx.fill();
-  const ha = 0;
+  const ha = (S.hour % 12) / 12 * Math.PI * 2;
   // clock tower on the headland
   const tx = 352, ty = 448;
   ctx.fillStyle = '#1d3357';
@@ -482,6 +481,11 @@ function drawArena() {
   text(SPOTS[S.spot].name, 24, 190, 24, '#ffe9a8', 'left', 900);
   text(`rod ${RODS[S.rod].name} · snap ${snapAt()}%`, 24, 218, 17, '#fff', 'left', 700);
   const rod = drawFisher(150, 392);
+  rr(16, 512, 252, 118, 10, 'rgba(255,246,221,.94)', INK);
+  text('LEDGER', 30, 532, 17, RED, 'left', 900);
+  text(`dex ${S.dex.size}/${SPECIES} · crate +${crateValue()}c`, 30, 558, 16, INK, 'left', 800);
+  text(`bait ${BAITS[S.bait].name} · chum x${S.chum}`, 30, 582, 16, INK, 'left', 800);
+  text(`rival ${S.rivalBosses}/3 · you ${S.bossesLanded.length}/3 · ${clockStr()}`, 30, 606, 16, INK, 'left', 800);
   const f = S.fish || S.landedFish;
   const fx = 828, fy = 428;
   // bent rod under load + guides + reel with spool, handle, drag knob
@@ -504,7 +508,7 @@ function drawArena() {
   ctx.beginPath(); ctx.moveTo(rod.gripX - 6, rod.gripY + 26); ctx.lineTo(rod.gripX + 22, rod.gripY + 44); ctx.stroke();
   ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(rod.gripX + 26, rod.gripY + 47, 8, 0, 7); ctx.fill();
   ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(rod.gripX - 6, rod.gripY + 26, 6, 0, 7); ctx.fill();
-  if (f && S.tension > 65) {
+  if (f && S.tension > 85) {
     ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 4;
     [0, 1, 2].forEach(i => { ctx.beginPath(); ctx.arc(rod.gripX - 16 + i * 14, rod.gripY - 6 - i * 16, 9 + i * 4, 3.4, 6.1); ctx.stroke(); });
     rr(rod.gripX - 66, rod.gripY + 62, 190, 34, 9, RED, INK);
@@ -541,7 +545,7 @@ function drawArena() {
     text(`+${f.kg * f.price}c`, fx + 16, fy + 36, 54, RED, 'center', 900);
     rr(fx - 270, 196, 540, 46, 10, '#fff', INK);
     text(`${f.boss ? 'BOSS · ' : ''}${f.name} · ${f.kg} kg · LINE ${Math.max(0, Math.round(S.lineLeft))}m LEFT`, fx, 220, 21, INK, 'center', 900);
-    const hint = m => m === 'RUN' ? 'strips 14m — PALM (P)!' : m === 'STRIKE' ? 'GIVE LINE or FEINT (X)' : m === 'DIVE' ? 'deep, -4m — REEL' : 'shake +10 — GIVE LINE';
+    const hint = m => m === 'RUN' ? 'strips 14m — PALM cuts to 2m!' : m === 'STRIKE' ? 'GIVE LINE or FEINT (X)' : m === 'DIVE' ? 'deep, -4m — REEL' : 'shake +10 — GIVE LINE';
     chip(fx - 238, 250, 230, `NEXT: ${S.intent[0]}`, hint(S.intent[0]), '#f6d8c8', INK);
     chip(fx + 8, 250, 230, `THEN: ${S.intent[1]}`, hint(S.intent[1]), '#fff', INK);
     if (S.phase === 'landed') {
@@ -585,7 +589,10 @@ function drawArena() {
   const snapY = my + mh * (1 - snapAt() / 130);
   ctx.strokeStyle = RED; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(mx - 4, snapY); ctx.lineTo(mx + 60, snapY); ctx.stroke();
-  text(`${Math.round(S.tension)}%`, mx + 28, my + mh + 20, 20, INK, 'center', 900);
+  ctx.fillStyle = INK; ctx.beginPath();
+  ctx.moveTo(mx - 6, tY); ctx.lineTo(mx + 14, tY - 9); ctx.lineTo(mx + 14, tY + 9); ctx.closePath(); ctx.fill();
+  text(S.tension > 85 ? 'EASE OFF' : S.tension >= 45 ? 'GREEN!' : 'REEL!', mx + 28, my + mh + 20, 14, S.tension > 85 ? RED : TEAL, 'center', 900);
+  text(`${Math.round(S.tension)}%`, mx + 28, my - 16 - 0, 1, INK, 'center', 900);
   text(`snap ${snapAt()}`, mx + 28, snapY - 14, 13, RED, 'center', 800);
   if (f) { rr(728, 552, 200, 38, 10, INK); text(`STAMINA ${Math.max(0, Math.round(S.stamina))}%`, 828, 572, 20, '#ffe9a8', 'center', 900); }
   if (S.msg) { rr(250, 600, 780, 40, 10, 'rgba(255,246,221,.96)', INK); text(S.msg, 640, 621, 17, INK, 'center', 700); }
@@ -609,7 +616,7 @@ function drawActions() {
   const cards = [
     ['REEL · HOLD', 'wind back +5m/s', 'hold'],
     ['GIVE LINE', 'ease · strips line', 'slack'],
-    [`PALM (P)`, 'stop the next run', 'chum'],
+    [`PALM (P)`, 'cut strip 14m→2m', 'chum'],
     [`FEINT (X)${S.feintCd > 0 ? ' ' + S.feintCd.toFixed(0) + 's' : ''}`, 'strike=0 · stam -8', 'feint'],
     ['LET GO (G)', S.phase === 'landed' ? 'release · calm water' : 'only after landing', 'letgo'],
   ];
@@ -703,7 +710,7 @@ function press(k) {
   else if (k === 'l' && S.mode !== 'fish') sellCrate();
   else if (k === 'g') letGo();
   else if (k === 'enter' || k === 'k') crateIt();
-  else if (k === 'p' && S.phase === 'fight') { S.palmed = true; S.tension += 6; S.msg = 'PALM ON THE SPOOL — the next run stops, tension +6.'; }
+  else if (k === 'p' && S.phase === 'fight') { S.palmed = true; S.tension += 6; S.msg = 'PALM ON THE SPOOL — next run strips 2m not 14m, tension +6 now +4 on the run.'; }
   else if (k === 'c' && S.phase === 'fight' && S.chum > 0) { S.chum--; S.tension = Math.max(0, S.tension - 18); S.msg = 'CHUM: line -18 tension.'; }
   else if (k === 'x' && S.phase === 'fight' && S.feintCd <= 0) { S.feinted = true; S.feintCd = 6; S.stamina -= 8; S.msg = 'FEINT: her NEXT strike will add 0 tension.'; }
   else if (k >= '1' && k <= '6' && S.mode === 'shop') {
@@ -714,7 +721,7 @@ function press(k) {
   }
   else if (k >= '1' && k <= '6' && S.mode === 'fish' && S.phase === 'idle') {
     S.spot = Number(k) - 1;
-    S.msg = `${SPOTS[S.spot].name}. ${BOSSES[S.spot].name} bites only at midnight — ${castsToMidnight()} cast(s) away.`;
+    S.msg = `${SPOTS[S.spot].name} — bosses: ${BOSSES.filter(b => b.spot === S.spot).map(b => b.name).join(' + ')}.`;
   }
   else if (S.mode === 'shop' && BAIT_KEYS.includes(k)) buyBait(BAIT_KEYS.indexOf(k));
   else if (k === 'q') {
@@ -736,8 +743,8 @@ addEventListener('keyup', e => {
   const k = e.key.toLowerCase(); keys[k] = false;
   if (k === ' ' && S.phase === 'cast') {
     S.anger = Math.min(100, S.anger + 2);
-    S.phase = 'wait'; S.biteAt = performance.now() + 700 + rng() * 1600;
-    if (!S.over) S.msg = 'Cast out — bobber down, watch for the bite ring…';
+    S.phase = 'wait'; S.biteAt = performance.now() + 700 + rng() * 1600; windClock();
+    if (!S.over && S.phase === 'wait') S.msg = `Cast out ${clockStr()} — bobber down, watch for the bite ring…`;
   }
 });
 canvas.addEventListener('pointerdown', e => {
@@ -751,14 +758,10 @@ canvas.addEventListener('pointerdown', e => {
 canvas.addEventListener('pointerup', () => { keys['mouse'] = false; dispatchEvent(new KeyboardEvent('keyup', { key: ' ' })); });
 
 // ---------- screenshot presets (deterministic states of the real game) ----------
-// Rival stands at 1/3 on night 4 — she landed her first boss as night 3
-// ended (RIVAL_DAYS 3/5/7 from 0); her next lands as night 5 ends.
-// 2 dex/market night 4, 21:00: coins 384, crate base 302c, sell = +302c.
-// 3 shop night 4, 22:00 (one cast wound): crate sold, coins 686.
-// 1 cover night 4, 00:00: 21:00 + 3 casts = midnight, MIDNIGHT MOTHER
-//   40 kg x 18c = +720c, coins 686, NEXT CIRCLE then STRIKE.
-// 4 fight night 5, 00:00: Mother sold +720c, coins 1,406, IRON PENDULUM
-//   35 kg x 20c = +700c. Chain: 686 + 720 + 700 = 2,106c >= SCEPTER 2,000c.
+// Rival 1/3 on night 4 (landed as night 3 ended; next as night 5 ends).
+// Chain: crate +315c -> 699c, BLUEFIN 180x4=+720c, TARPON 70x9=+630c,
+// total 2,049c >= SPOOL SCEPTER 2,000c. Frames: 1 boss hero fight needle
+// green 68%, 2 danger 96% drag screaming, 3 landed receipt, 4 shop.
 function preset(n) {
   const crateFish = [ // name, kg, price — straight from the species table (total 315)
     { name: 'European Sea Bass', kg: 5, price: 12 }, // 60
@@ -775,16 +778,18 @@ function preset(n) {
     'Peacock Bass', 'Barramundi', 'Red Mullet', 'Permit', 'Muskellunge', 'Amberjack', 'Opah']);
   S.chainText = 'SELL CRATE = +315c → 699c\nBLUEFIN TUNA 180x4 = +720c → 1,419c\nATLANTIC TARPON 70x9 = +630c\n= 2,049c ≥ SPOOL SCEPTER 2,000c';
   const bluefin = { name: 'BLUEFIN TUNA', kg: 180, price: 4, boss: true, color: BOSSES[0].color };
-  if (n === 1) { // cast arc + bite ring, boss shadow under the bobber
-    S.mode = 'fish'; S.day = 4; S.hour = 21; S.coins = 699; S.spot = 0;
-    S.crate = []; S.bossesLanded = []; S.phase = 'bite';
-    S.msg = 'Bobber down — BLUEFIN TUNA 180 kg is on the lure. SENTAK!';
-  } else if (n === 2) { // the fight: line stripped 40 -> 26, drag screaming
-    S.mode = 'fish'; S.day = 4; S.hour = 21; S.coins = 699; S.spot = 0;
+  if (n === 1) { // boss hero mid-fight, needle held in the green
+    S.mode = 'fish'; S.day = 4; S.hour = 0; S.coins = 699; S.spot = 0;
     S.crate = []; S.bossesLanded = []; S.fish = bluefin; S.phase = 'fight';
-    S.tension = 82; S.dist = 18.4; S.stamina = 38; S.lineLeft = 26;
+    S.tension = 68; S.dist = 18.4; S.stamina = 62; S.lineLeft = 26;
     S.intent = ['RUN', 'DIVE'];
-    S.msg = 'She stripped 14m already — PALM THE SPOOL (P) before the next run!';
+    S.msg = 'HOLD TO REEL in the green — NEXT she RUNS: PALM (P) cuts strip 14m to 2m!';
+  } else if (n === 2) { // danger: drag screaming, ease off
+    S.mode = 'fish'; S.day = 4; S.hour = 1; S.coins = 699; S.spot = 0;
+    S.crate = []; S.bossesLanded = []; S.fish = bluefin; S.phase = 'fight';
+    S.tension = 96; S.dist = 11; S.stamina = 30; S.lineLeft = 12;
+    S.intent = ['RUN', 'DIVE'];
+    S.msg = 'DRAG SCREAMING at 96% — EASE OFF, then PALM (P): strip 14m to 2m!';
   } else if (n === 3) { // landed receipt
     S.mode = 'fish'; S.day = 4; S.hour = 22; S.coins = 699; S.spot = 0;
     S.crate = []; S.bossesLanded = ['BLUEFIN TUNA']; S.landedFish = bluefin; S.phase = 'landed';
