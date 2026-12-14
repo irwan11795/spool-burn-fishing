@@ -392,9 +392,11 @@ function drawBackdrop() {
     ctx.moveTo(x, y); ctx.lineTo(x + 16, y - 22); ctx.stroke();
   }
 }
-// Painted, species-true fish: bluefin torpedo + yellow finlets + crescent
-// tail, marlin/swordfish bill + sail, catfish whiskers, gar snout,
-// arapaima red scales, tarpon silver plate scales — anatomy per name.
+// Painted, species-true fish: countershaded metallic back, silver belly,
+// fine scale rows, fin rays, and the markings each real species carries —
+// bluefin torpedo + yellow finlets + crescent tail, mackerel wavy bars,
+// rainbow trout pink band + spots, cod mottling + barbel, catfish whiskers
+// and scaleless skin, gar snout, arapaima red-edged plate scales.
 function fishKind(name) {
   const n = (name || '').toUpperCase();
   if (/TUNA|BONITO|ALBACORE|SKIPJACK|WAHOO|MACKEREL/.test(n)) return 'tuna';
@@ -403,167 +405,316 @@ function fishKind(name) {
   if (/GAR/.test(n)) return 'gar';
   if (/ARAPAIMA|AROWANA/.test(n)) return 'arapaima';
   if (/TARPON|HERRING|SHAD/.test(n)) return 'tarpon';
-  if (/PIKE|BARRACUDA|PAYARA|TIGERFISH/.test(n)) return 'pike';
+  if (/PIKE|BARRACUDA|PAYARA|TIGERFISH|MUSKELLUNGE/.test(n)) return 'pike';
   if (/FLOUNDER|HALIBUT|SOLE/.test(n)) return 'flat';
+  if (/BREAM|BLUEGILL|CRAPPIE|DORY|OPAH|PERMIT|PACU|TAUTOG/.test(n)) return 'deep';
   return 'perch';
 }
+// Real paint per species: back / flank / lower flank / belly / fin / marking.
+function speciesPaint(name, color) {
+  const n = (name || '').toUpperCase();
+  const P = (back, mid, low, belly, fin, mark, accent) => ({ back, mid, low, belly, fin, mark, accent: accent || fin });
+  if (/BLUEFIN/.test(n)) return P('#0e3263', '#2c68a6', '#8fb8d4', '#f4f7f2', '#173f6e', 'none', '#f2c14e');
+  if (/YELLOWFIN/.test(n)) return P('#143d6e', '#3a7cae', '#d9c25a', '#f7f3da', '#e9b44c', 'none', '#f2c14e');
+  if (/ALBACORE/.test(n)) return P('#1d4e89', '#5b8fc0', '#bcd4e4', '#f4f7f2', '#2c5a8a', 'none');
+  if (/SKIPJACK|BONITO/.test(n)) return P('#274b7a', '#7fa6c4', '#e8eef0', '#f7f9f7', '#33506e', 'stripes-h');
+  if (/MACKEREL/.test(n)) return P('#17635e', '#4d9a8e', '#cfe0d8', '#f2f6f0', '#1f6f6a', 'wavy');
+  if (/WAHOO/.test(n)) return P('#1d5a8a', '#4d94c4', '#c8dde8', '#f2f7f7', '#2c6a9a', 'bars-pale');
+  if (/SAILFISH/.test(n)) return P('#2c3e7a', '#5a6fc0', '#aebfe0', '#eef2f7', '#3a4a9a', 'bars-pale');
+  if (/MARLIN|SWORDFISH/.test(n)) return P('#1d3357', '#46648e', '#9db8cc', '#eef2f2', '#2c4a6e', 'none');
+  if (/TARPON/.test(n)) return P('#33506e', '#7d99ae', '#d4dee4', '#f7f9f7', '#46648e', 'plates');
+  if (/ARAPAIMA/.test(n)) return P('#4a3428', '#7a4a34', '#a86444', '#c88a5e', '#5e3a2a', 'redplates', '#e86a4a');
+  if (/AROWANA/.test(n)) return P('#6e5a2c', '#b89a4e', '#e0c888', '#f7ecd0', '#8a6e34', 'plates', '#e9b44c');
+  if (/GAR/.test(n)) return P('#4e5e3a', '#7a8a5a', '#b8c09a', '#eef0da', '#5e6e44', 'spots');
+  if (/CATFISH/.test(n)) return P('#4a4238', '#7a6e5e', '#a89a86', '#e8e0d0', '#5e5244', 'none');
+  if (/RAINBOW TROUT/.test(n)) return P('#54683c', '#93a678', '#d8a8b0', '#f2ecd8', '#6e7e4e', 'pinkband');
+  if (/BROWN TROUT/.test(n)) return P('#6e5a34', '#a8905a', '#e0cc96', '#f7ecd0', '#7e6a3e', 'spots-red');
+  if (/SALMON|STEELHEAD/.test(n)) return P('#33506e', '#7d99ae', '#c8d8e0', '#f2f6f6', '#46648e', 'spots');
+  if (/PIKE|MUSKELLUNGE/.test(n)) return P('#44542e', '#6e7e4a', '#aeb888', '#eef0da', '#54683c', 'spots-pale');
+  if (/BARRACUDA/.test(n)) return P('#33506e', '#7d99ae', '#c8d8e0', '#f2f6f6', '#46648e', 'bars-pale');
+  if (/PAYARA/.test(n)) return P('#46648e', '#93aec4', '#d4e2ea', '#f7f9f7', '#c0392b', 'none');
+  if (/TIGERFISH/.test(n)) return P('#6e6234', '#b8a868', '#e4d8a8', '#f7f2da', '#8a7a44', 'bars');
+  if (/LARGEMOUTH|PEACOCK/.test(n)) return P('#3e5e34', '#6e9a5a', '#c4d4a0', '#f2f4da', '#4e6e3e', /PEACOCK/.test(n) ? 'bars' : 'stripe-lat');
+  if (/STRIPED BASS/.test(n)) return P('#33506e', '#8aa4b4', '#dde6ea', '#f7f9f7', '#46648e', 'stripes-h');
+  if (/SEA BASS|BARRAMUNDI|NILE PERCH/.test(n)) return P('#46648e', '#93aec4', '#d4e2ea', '#f7f9f7', '#5a7a96', 'none');
+  if (/COD|POLLACK|LINGCOD|MONKFISH/.test(n)) return P('#5e4e34', '#8a7852', '#c4b28c', '#efe6cc', '#6e5e3e', 'mottled');
+  if (/BREAM/.test(n)) return P('#7a7e8a', '#b4b8c0', '#e2dcc8', '#f7f4e8', '#8a8e9a', 'cheekspot', '#e9b44c');
+  if (/SNAPPER|ROCKFISH/.test(n)) return P('#a8322e', '#d4655a', '#f0b8a4', '#fbe8da', '#b83a34', 'none');
+  if (/DORADO/.test(n)) return P('#2e7a5e', '#7ab84e', '#e9c84e', '#f7ecb8', '#3e8a6e', 'spots');
+  if (/AMBERJACK/.test(n)) return P('#46648e', '#93aec4', '#d4e2ea', '#f7f9f7', '#5a7a96', 'eyeband');
+  if (/STURGEON/.test(n)) return P('#5e5a4a', '#8a8470', '#c0baa4', '#efece0', '#6e6856', 'scutes');
+  if (/FLOUNDER|HALIBUT/.test(n)) return P('#5e4e34', '#8a7852', '#b8a47e', '#e8dfc8', '#6e5e3e', 'mottled');
+  if (/BLUEFISH/.test(n)) return P('#2c5a6e', '#5a94a4', '#bcd4d8', '#f2f6f4', '#3a6e7e', 'none');
+  if (/WEAKFISH/.test(n)) return P('#4a4e6e', '#8a8eb0', '#ccd0de', '#f2f2f7', '#5a5e7e', 'diagonal');
+  if (/WALLEYE/.test(n)) return P('#6e6234', '#b8a868', '#e4d8a8', '#f7f2da', '#8a7a44', 'mottled');
+  if (/BLUEGILL|CRAPPIE/.test(n)) return P('#33506e', '#6e8a7a', '#c4cc9a', '#f2f4da', '#46648e', 'bars');
+  if (/DORY/.test(n)) return P('#7a7e6a', '#b4b89a', '#e2e0c4', '#f7f4e0', '#8a8e76', 'eyespot');
+  if (/OPAH/.test(n)) return P('#8a4a5e', '#c47a8a', '#eec8c4', '#fbeae2', '#c0392b', 'spots-pale');
+  if (/MULLET|PERMIT|QUEENFISH|THREADFIN|JACK|TREVALLY|COBIA|PUP/.test(n))
+    return P('#46648e', '#93aec4', '#d4e2ea', '#f7f9f7', '#5a7a96', /COBIA/.test(n) ? 'stripe-lat' : 'none');
+  if (/WRASSE/.test(n)) return P('#2e6e7a', '#5aa48e', '#c4dcc0', '#f2f6e0', '#3a7e6e', 'bars');
+  if (/GROUPER|TAUTOG|SABLEFISH/.test(n)) return P('#4a3e34', '#7a6852', '#b09a7e', '#e8dcc4', '#5a4a3e', 'mottled');
+  return P(color, color, '#dfe9f2', '#f7f9f7', color, 'bars-pale');
+}
 function drawFish(cx, cy, scale, color, flip = 1, name = '') {
-  const kind = fishKind(name);
+  const kind = fishKind(name), paint = speciesPaint(name, color);
+  const n = (name || '').toUpperCase();
   ctx.save(); ctx.translate(cx, cy); ctx.scale(flip * scale, scale);
-  const deep = kind === 'flat' ? 0.62 : kind === 'pike' || kind === 'gar' ? 0.72 : 1;
+  const deep = kind === 'flat' ? 0.58 : kind === 'deep' ? 1.16
+    : kind === 'pike' || kind === 'gar' ? 0.66 : kind === 'tuna' ? 0.9
+    : kind === 'billfish' ? 0.8 : kind === 'catfish' ? 0.84 : 0.96;
+  const blunt = /CATFISH|COD|GROUPER|MONKFISH|TAUTOG/.test(n);
   const body = () => {
     ctx.beginPath();
-    ctx.moveTo(-226, 0);
-    ctx.bezierCurveTo(-180, -92 * deep, -60, -124 * deep, 70, -96 * deep);
-    ctx.bezierCurveTo(150, -76 * deep, 196, -34, 200, 0);
-    ctx.bezierCurveTo(196, 34, 150, 76 * deep, 70, 96 * deep);
-    ctx.bezierCurveTo(-60, 124 * deep, -180, 92 * deep, -226, 0);
+    ctx.moveTo(-226, blunt ? -6 : 2);
+    ctx.bezierCurveTo(blunt ? -216 : -196, -74 * deep, -110, -118 * deep, 10, -108 * deep);
+    ctx.bezierCurveTo(104, -100 * deep, 172, -58 * deep, 198, -12);
+    ctx.bezierCurveTo(204, 0, 204, 0, 198, 12);
+    ctx.bezierCurveTo(172, 58 * deep, 104, 100 * deep, 10, 108 * deep);
+    ctx.bezierCurveTo(-110, 118 * deep, blunt ? -216 : -196, 78 * deep, -226, blunt ? 14 : 2);
     ctx.closePath();
   };
-  // crescent/forked tail with fin rays
-  ctx.fillStyle = color; ctx.beginPath();
+  const finFill = a => { ctx.globalAlpha = a; ctx.fillStyle = paint.fin; };
+  // tail: crescent for tuna/billfish, forked pike, rounded bass/deep
+  finFill(0.96); ctx.beginPath();
   if (kind === 'tuna' || kind === 'billfish') {
-    ctx.moveTo(168, -14); ctx.quadraticCurveTo(252, -128, 282, -138);
-    ctx.quadraticCurveTo(238, -30, 224, 0); ctx.quadraticCurveTo(238, 30, 282, 138);
-    ctx.quadraticCurveTo(252, 128, 168, 14);
+    ctx.moveTo(182, -16); ctx.quadraticCurveTo(242, -104, 268, -124);
+    ctx.quadraticCurveTo(240, -34, 228, 0); ctx.quadraticCurveTo(240, 34, 268, 124);
+    ctx.quadraticCurveTo(242, 104, 182, 16);
+  } else if (kind === 'pike' || kind === 'gar' || kind === 'catfish') {
+    ctx.moveTo(182, -18); ctx.quadraticCurveTo(244, -96, 274, -104);
+    ctx.quadraticCurveTo(238, 0, 274, 104); ctx.quadraticCurveTo(244, 96, 182, 18);
   } else {
-    ctx.moveTo(168, -20); ctx.quadraticCurveTo(246, -104, 272, -96);
-    ctx.quadraticCurveTo(232, 0, 272, 96); ctx.quadraticCurveTo(246, 104, 168, 20);
+    ctx.moveTo(182, -22); ctx.quadraticCurveTo(252, -84, 266, -52);
+    ctx.quadraticCurveTo(248, 0, 266, 52); ctx.quadraticCurveTo(252, 84, 182, 22);
   }
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(20,38,63,.55)'; ctx.lineWidth = 2.5;
+  ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = 'rgba(20,38,63,.45)'; ctx.lineWidth = 2.2;
   for (let i = -3; i <= 3; i++) {
-    ctx.beginPath(); ctx.moveTo(182, i * 8);
-    ctx.quadraticCurveTo(232, i * 30, 268, i * 38); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(196, i * 7);
+    ctx.quadraticCurveTo(238, i * 28, 270, i * 36); ctx.stroke();
   }
-  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-  // dorsal fin (sail for billfish) with rays
-  ctx.fillStyle = color; ctx.beginPath();
-  if (kind === 'billfish') {
-    ctx.moveTo(-120, -78); ctx.quadraticCurveTo(-30, -196, 120, -84);
-    ctx.quadraticCurveTo(0, -104, -120, -78);
+  ctx.lineWidth = 3.6; ctx.strokeStyle = INK; ctx.stroke();
+  // dorsal fin(s) by kind, with rays
+  finFill(0.96); ctx.beginPath();
+  if (/SAILFISH/.test(n)) {
+    ctx.moveTo(-130, -72 * deep); ctx.quadraticCurveTo(-20, -212, 130, -76 * deep);
+    ctx.quadraticCurveTo(0, -100 * deep, -130, -72 * deep);
+  } else if (kind === 'tuna') { // first dorsal triangle + second small dorsal
+    ctx.moveTo(-58, -100 * deep); ctx.quadraticCurveTo(-16, -158 * deep, 34, -102 * deep);
+    ctx.quadraticCurveTo(-12, -92 * deep, -58, -100 * deep);
   } else if (kind === 'catfish' || kind === 'gar') {
-    ctx.moveTo(30, -84 * deep); ctx.quadraticCurveTo(96, -128 * deep, 140, -70 * deep);
-    ctx.quadraticCurveTo(80, -70 * deep, 30, -84 * deep);
-  } else {
-    ctx.moveTo(-70, -96 * deep); ctx.quadraticCurveTo(10, -168 * deep, 104, -84 * deep);
-    ctx.quadraticCurveTo(0, -86 * deep, -70, -96 * deep);
+    ctx.moveTo(36, -80 * deep); ctx.quadraticCurveTo(98, -122 * deep, 142, -66 * deep);
+    ctx.quadraticCurveTo(84, -66 * deep, 36, -80 * deep);
+  } else if (kind === 'flat') {
+    ctx.moveTo(-170, -52 * deep); ctx.quadraticCurveTo(0, -128 * deep, 186, -30);
+    ctx.quadraticCurveTo(0, -72 * deep, -170, -52 * deep);
+  } else { // spiny dorsal, serrated crest
+    ctx.moveTo(-84, -94 * deep);
+    for (let i = 0; i < 6; i++) {
+      ctx.lineTo(-58 + i * 30, -(142 - i * 7) * deep);
+      ctx.lineTo(-40 + i * 30, -(112 - i * 4) * deep);
+    }
+    ctx.quadraticCurveTo(20, -88 * deep, -84, -94 * deep);
   }
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = 'rgba(20,38,63,.5)'; ctx.lineWidth = 2.5;
-  for (let i = 0; i < 7; i++) {
-    ctx.beginPath(); ctx.moveTo(-52 + i * 24, -92 * deep);
-    ctx.quadraticCurveTo(-30 + i * 22, -132 * deep, 2 + i * 16, -96 * deep); ctx.stroke();
+  ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.lineWidth = 3.4; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2.2;
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath(); ctx.moveTo(-44 + i * 22, -96 * deep);
+    ctx.quadraticCurveTo(-30 + i * 20, -128 * deep, -6 + i * 16, -98 * deep); ctx.stroke();
   }
-  // anal fin
-  ctx.fillStyle = color; ctx.beginPath();
-  ctx.moveTo(40, 88 * deep); ctx.quadraticCurveTo(104, 140 * deep, 148, 66 * deep);
-  ctx.quadraticCurveTo(92, 76 * deep, 40, 88 * deep); ctx.closePath(); ctx.fill();
-  ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
-  // body: dark back -> silver belly, clipped scale rows + markings
-  const back = kind === 'tuna' ? '#1d4e89' : kind === 'arapaima' ? '#8a3b2e' : color;
-  const g = ctx.createLinearGradient(0, -124, 0, 124);
-  g.addColorStop(0, back); g.addColorStop(0.42, color);
-  g.addColorStop(0.62, '#eef3f6'); g.addColorStop(1, '#cfdde6');
+  if (kind === 'tuna') { // second dorsal + anal fin, sickle pair
+    finFill(0.96);
+    ctx.beginPath(); ctx.moveTo(96, -72 * deep); ctx.quadraticCurveTo(126, -112 * deep, 152, -58 * deep);
+    ctx.quadraticCurveTo(120, -56 * deep, 96, -72 * deep); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(96, 72 * deep); ctx.quadraticCurveTo(126, 112 * deep, 152, 58 * deep);
+    ctx.quadraticCurveTo(120, 56 * deep, 96, 72 * deep); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  } else { // anal fin
+    finFill(0.96); ctx.beginPath();
+    ctx.moveTo(44, 84 * deep); ctx.quadraticCurveTo(106, 134 * deep, 150, 62 * deep);
+    ctx.quadraticCurveTo(94, 72 * deep, 44, 84 * deep); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1; ctx.lineWidth = 3.4; ctx.strokeStyle = INK; ctx.stroke();
+  }
+  // body: metallic countershading, clipped fine scales + species markings
+  const g = ctx.createLinearGradient(0, -118 * deep, 0, 118 * deep);
+  g.addColorStop(0, paint.back); g.addColorStop(0.34, paint.mid);
+  g.addColorStop(0.58, paint.low); g.addColorStop(0.8, paint.belly); g.addColorStop(1, paint.belly);
   body(); ctx.fillStyle = g; ctx.fill();
   ctx.save(); body(); ctx.clip();
-  // iridescent sheen band
-  const sheen = ctx.createLinearGradient(-226, -80, 200, 60);
-  sheen.addColorStop(0, 'rgba(255,255,255,0)'); sheen.addColorStop(0.45, 'rgba(255,255,255,.34)');
-  sheen.addColorStop(0.62, 'rgba(140,200,235,.18)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = sheen; ctx.fillRect(-226, -130, 430, 260);
-  // scale rows (big plates for tarpon/arapaima, fine for tuna)
-  const sr = kind === 'tarpon' || kind === 'arapaima' ? 34 : 21;
-  ctx.lineWidth = 2.4;
-  for (let row = 0; row < 7; row++) {
-    for (let col = 0; col < 12; col++) {
-      const x = -150 + col * sr * 1.35 + (row % 2) * sr * 0.66;
-      const y = -84 * deep + row * sr * 1.05;
-      ctx.strokeStyle = kind === 'arapaima' ? 'rgba(255,120,90,.75)' : 'rgba(20,38,63,.34)';
-      ctx.beginPath(); ctx.arc(x, y, sr, 0.15, Math.PI - 0.15); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.4)';
-      ctx.beginPath(); ctx.arc(x, y - 3, sr, 0.5, Math.PI - 0.7); ctx.stroke();
+  const sheen = ctx.createLinearGradient(-226, -90, 200, 70);
+  sheen.addColorStop(0, 'rgba(255,255,255,0)'); sheen.addColorStop(0.42, 'rgba(255,255,255,.30)');
+  sheen.addColorStop(0.6, 'rgba(150,205,240,.16)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen; ctx.fillRect(-230, -140, 440, 280);
+  // dark saddle shading along the back, warm glow low on the flank
+  const saddle = ctx.createLinearGradient(0, -118 * deep, 0, -6);
+  saddle.addColorStop(0, 'rgba(10,26,48,.42)'); saddle.addColorStop(1, 'rgba(10,26,48,0)');
+  ctx.fillStyle = saddle; ctx.fillRect(-230, -140, 440, 140);
+  if (kind !== 'catfish' && !/MONKFISH|STURGEON/.test(n)) {
+    const sr = paint.mark === 'plates' || paint.mark === 'redplates' ? 30 : kind === 'tuna' ? 11 : 16;
+    ctx.lineWidth = 2;
+    for (let row = 0; row < 11; row++) {
+      for (let col = 0; col < 20; col++) {
+        const x = -196 + col * sr * 1.28 + (row % 2) * sr * 0.64;
+        const y = -96 * deep + row * sr * 0.98;
+        if (x > 196) continue;
+        ctx.strokeStyle = paint.mark === 'redplates' ? 'rgba(232,106,74,.8)'
+          : `rgba(20,38,63,${row < 6 ? 0.19 : 0.10})`;
+        ctx.beginPath(); ctx.arc(x, y, sr, 0.2, Math.PI - 0.2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.32)';
+        ctx.beginPath(); ctx.arc(x, y - 2.5, sr, 0.6, Math.PI - 0.8); ctx.stroke();
+      }
     }
   }
-  // lateral line + species markings
-  ctx.strokeStyle = 'rgba(20,38,63,.55)'; ctx.lineWidth = 3; ctx.setLineDash([7, 6]);
-  ctx.beginPath(); ctx.moveTo(-190, -6); ctx.quadraticCurveTo(0, -22 * deep, 196, -4); ctx.stroke();
-  ctx.setLineDash([]);
-  if (kind === 'perch' || kind === 'pike') {
-    ctx.fillStyle = 'rgba(20,38,63,.28)';
-    for (let i = 0; i < 5; i++) {
-      ctx.beginPath(); ctx.ellipse(-70 + i * 52, 0, 13, 74 * deep, 0.18, 0, 7); ctx.fill();
-    }
-  }
-  if (kind === 'tuna') { // yellow finlets along the caudal peduncle
-    ctx.fillStyle = '#f2c14e';
-    for (let i = 0; i < 5; i++) {
-      const x = 96 + i * 22;
-      ctx.beginPath(); ctx.moveTo(x, -52 + i * 5); ctx.lineTo(x + 16, -76 + i * 7); ctx.lineTo(x + 20, -46 + i * 5); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x, 52 - i * 5); ctx.lineTo(x + 16, 76 - i * 7); ctx.lineTo(x + 20, 46 - i * 5); ctx.closePath(); ctx.fill();
-    }
-  }
-  ctx.restore();
-  body(); ctx.lineWidth = 4.5; ctx.strokeStyle = INK; ctx.stroke();
-  // pectoral fin with rays, pelvic fin
-  ctx.fillStyle = color; ctx.globalAlpha = 0.92; ctx.beginPath();
-  ctx.moveTo(-78, 34); ctx.quadraticCurveTo(-26, 122, 44, 96);
-  ctx.quadraticCurveTo(-30, 44, -78, 34); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
-  ctx.lineWidth = 3.5; ctx.stroke();
-  ctx.strokeStyle = 'rgba(20,38,63,.55)'; ctx.lineWidth = 2.5;
-  for (let i = 0; i < 5; i++) {
-    ctx.beginPath(); ctx.moveTo(-70, 40);
-    ctx.quadraticCurveTo(-30 + i * 12, 84, -4 + i * 11, 98 - i * 3); ctx.stroke();
-  }
-  // gill plate: double operculum curve + cheek shading
-  ctx.strokeStyle = INK; ctx.lineWidth = 4.5;
-  ctx.beginPath(); ctx.arc(-128, 0, 72 * deep, -1.12, 1.12); ctx.stroke();
-  ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(20,38,63,.6)';
-  ctx.beginPath(); ctx.arc(-112, 0, 72 * deep, -1.05, 1.05); ctx.stroke();
-  ctx.beginPath(); ctx.arc(-144, 0, 72 * deep, -1.18, 1.18); ctx.stroke();
-  // bill / snout / whiskers by kind
-  ctx.strokeStyle = INK; ctx.fillStyle = color;
-  if (kind === 'billfish') {
-    ctx.lineWidth = 7; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-218, -4); ctx.lineTo(-330, -16); ctx.stroke();
-  } else if (kind === 'gar' || kind === 'pike') {
-    ctx.beginPath(); ctx.moveTo(-214, -16); ctx.lineTo(-306, -4); ctx.lineTo(-214, 20); ctx.closePath();
-    ctx.fill(); ctx.lineWidth = 3.5; ctx.stroke();
-    ctx.fillStyle = '#fff';
+  // species markings
+  const mark = paint.mark;
+  if (mark === 'wavy' || mark === 'bars' || mark === 'bars-pale') {
+    ctx.strokeStyle = mark === 'bars-pale' ? 'rgba(20,38,63,.30)' : 'rgba(20,38,63,.5)';
+    ctx.lineWidth = mark === 'wavy' ? 7 : 13; ctx.lineCap = 'round';
     for (let i = 0; i < 6; i++) {
-      const x = -292 + i * 14;
-      ctx.beginPath(); ctx.moveTo(x, 2); ctx.lineTo(x + 6, 3); ctx.lineTo(x + 3, 12); ctx.closePath(); ctx.fill();
+      const x = -96 + i * 48;
+      ctx.beginPath(); ctx.moveTo(x, -96 * deep);
+      if (mark === 'wavy') ctx.bezierCurveTo(x + 22, -52 * deep, x - 22, -8, x + 10, 44 * deep);
+      else ctx.quadraticCurveTo(x + 14, 0, x, 78 * deep);
+      ctx.stroke();
+    }
+  } else if (mark === 'stripes-h') {
+    ctx.strokeStyle = 'rgba(20,38,63,.5)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const y = (-58 + i * 34) * deep;
+      ctx.beginPath(); ctx.moveTo(-120, y); ctx.quadraticCurveTo(30, y - 12 * deep, 190, y + 4); ctx.stroke();
+    }
+  } else if (mark === 'stripe-lat' || mark === 'pinkband') {
+    ctx.strokeStyle = mark === 'pinkband' ? 'rgba(214,110,140,.85)' : 'rgba(20,38,63,.55)';
+    ctx.lineWidth = mark === 'pinkband' ? 26 : 15; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-190, 2); ctx.quadraticCurveTo(0, -14 * deep, 196, 0); ctx.stroke();
+    if (mark === 'pinkband') {
+      ctx.fillStyle = 'rgba(40,44,30,.75)';
+      for (let i = 0; i < 46; i++) {
+        const x = -180 + (i * 83) % 360, y = -88 * deep + ((i * 47) % 150) * deep;
+        ctx.beginPath(); ctx.arc(x, y, 3.4, 0, 7); ctx.fill();
+      }
+    }
+  } else if (mark === 'spots' || mark === 'spots-pale' || mark === 'spots-red') {
+    ctx.fillStyle = mark === 'spots-pale' ? 'rgba(240,244,214,.8)'
+      : mark === 'spots-red' ? 'rgba(178,52,44,.8)' : 'rgba(20,38,63,.6)';
+    for (let i = 0; i < 52; i++) {
+      const x = -188 + (i * 71) % 372, y = -92 * deep + ((i * 53) % 168) * deep;
+      ctx.beginPath(); ctx.arc(x, y, 3 + (i % 3), 0, 7); ctx.fill();
+    }
+  } else if (mark === 'mottled' || mark === 'diagonal') {
+    ctx.fillStyle = 'rgba(52,42,26,.34)';
+    for (let i = 0; i < 30; i++) {
+      const x = -190 + (i * 97) % 380, y = -90 * deep + ((i * 61) % 160) * deep;
+      ctx.beginPath(); ctx.ellipse(x, y, 20 + (i % 4) * 7, 11 + (i % 3) * 5, (i % 5) * 0.6, 0, 7); ctx.fill();
+    }
+  } else if (mark === 'cheekspot') {
+    ctx.fillStyle = paint.accent; ctx.beginPath(); ctx.arc(-140, -52 * deep, 13, 0, 7); ctx.fill();
+  } else if (mark === 'eyespot') {
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(28, -6, 24, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#e9b44c'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(28, -6, 29, 0, 7); ctx.stroke();
+  } else if (mark === 'eyeband') {
+    ctx.strokeStyle = 'rgba(20,38,63,.6)'; ctx.lineWidth = 17; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-186, -64 * deep); ctx.quadraticCurveTo(-168, 0, -150, 58 * deep); ctx.stroke();
+  } else if (mark === 'scutes') {
+    ctx.fillStyle = 'rgba(240,238,224,.85)';
+    for (let i = 0; i < 9; i++) {
+      const x = -140 + i * 40;
+      ctx.beginPath(); ctx.moveTo(x, -34 * deep); ctx.lineTo(x + 15, -14 * deep); ctx.lineTo(x + 30, -34 * deep); ctx.closePath(); ctx.fill();
+    }
+  }
+  // lateral line
+  ctx.strokeStyle = 'rgba(20,38,63,.5)'; ctx.lineWidth = 2.6; ctx.setLineDash([7, 6]);
+  ctx.beginPath(); ctx.moveTo(-196, -4); ctx.quadraticCurveTo(0, -20 * deep, 198, -2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+  body(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  // tuna finlets: small yellow triangles hugging the caudal peduncle
+  if (kind === 'tuna') {
+    ctx.fillStyle = paint.accent; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+      const x = 138 + i * 13, top = (-40 + i * 5) * deep, bot = (40 - i * 5) * deep;
+      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + 9, top - 11); ctx.lineTo(x + 14, top + 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, bot); ctx.lineTo(x + 9, bot + 11); ctx.lineTo(x + 14, bot - 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    // caudal keel ridge
+    ctx.strokeStyle = 'rgba(20,38,63,.65)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(150, 0); ctx.lineTo(204, 0); ctx.stroke();
+  }
+  // pectoral fin: short sickle on tuna, fan elsewhere, long on albacore
+  finFill(0.94); ctx.beginPath();
+  if (/ALBACORE/.test(n)) {
+    ctx.moveTo(-84, 30); ctx.quadraticCurveTo(30, 96, 128, 74);
+    ctx.quadraticCurveTo(16, 40, -84, 30);
+  } else if (kind === 'tuna' || kind === 'billfish') {
+    ctx.moveTo(-84, 28); ctx.quadraticCurveTo(-38, 74, 16, 70);
+    ctx.quadraticCurveTo(-34, 38, -84, 28);
+  } else {
+    ctx.moveTo(-80, 32); ctx.quadraticCurveTo(-34, 112, 38, 92);
+    ctx.quadraticCurveTo(-28, 42, -80, 32);
+  }
+  ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.lineWidth = 3.2; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2.2;
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath(); ctx.moveTo(-74, 36);
+    ctx.quadraticCurveTo(-36 + i * 13, 78, -8 + i * 10, 88 - i * 3); ctx.stroke();
+  }
+  // gill plate: operculum edge + cheek shading
+  ctx.strokeStyle = 'rgba(20,38,63,.8)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(-126, 0, 74 * deep, -1.1, 1.1); ctx.stroke();
+  ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(20,38,63,.45)';
+  ctx.beginPath(); ctx.arc(-110, 0, 74 * deep, -1.02, 1.02); ctx.stroke();
+  // bill / snout / whiskers / barbel by kind
+  ctx.strokeStyle = INK; ctx.fillStyle = paint.mid;
+  if (kind === 'billfish') {
+    ctx.lineWidth = /SWORDFISH/.test(n) ? 11 : 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-218, -2); ctx.lineTo(-336, -14); ctx.stroke();
+  } else if (kind === 'gar' || kind === 'pike') {
+    ctx.beginPath(); ctx.moveTo(-212, -15); ctx.lineTo(-308, -3); ctx.lineTo(-212, 19); ctx.closePath();
+    ctx.fill(); ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 7; i++) {
+      const x = -296 + i * 13;
+      ctx.beginPath(); ctx.moveTo(x, 1); ctx.lineTo(x + 6, 2); ctx.lineTo(x + 3, 12); ctx.closePath(); ctx.fill();
     }
   } else if (kind === 'catfish') {
     ctx.lineWidth = 4; ctx.lineCap = 'round';
-    [[-216, 14, -300, 44], [-212, 22, -286, 74], [-216, -2, -296, -22]].forEach(([a, b, c, d]) => {
-      ctx.beginPath(); ctx.moveTo(a, b); ctx.quadraticCurveTo((a + c) / 2, b + 18, c, d); ctx.stroke();
+    [[-218, 12, -304, 40], [-214, 22, -290, 76], [-218, -4, -300, -26], [-210, 30, -262, 92]].forEach(([a, b, c, d]) => {
+      ctx.beginPath(); ctx.moveTo(a, b); ctx.quadraticCurveTo((a + c) / 2, b + 20, c, d); ctx.stroke();
+    });
+  } else if (/COD/.test(n)) { // chin barbel
+    ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-196, 44 * deep); ctx.quadraticCurveTo(-192, 74 * deep, -182, 88 * deep); ctx.stroke();
+  }
+  // eye: dark iris, small and set high like a real fish
+  ctx.fillStyle = '#e8e2cc'; ctx.beginPath(); ctx.arc(-170, -36 * deep, 13.5, 0, 7); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = '#3a2c14'; ctx.beginPath(); ctx.arc(-171, -36 * deep, 9, 0, 7); ctx.fill();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-172, -36 * deep, 5.4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-175, -40 * deep, 2.6, 0, 7); ctx.fill();
+  // mouth: jaw curve; teeth only on the genuinely toothy species
+  const toothy = /BARRACUDA|PAYARA|TIGERFISH|PIKE|GAR|MUSKELLUNGE|BLUEFISH/.test(n);
+  ctx.strokeStyle = INK; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-226, blunt ? 10 : 4);
+  ctx.quadraticCurveTo(-196, 26 * deep, -158, 24 * deep); ctx.stroke();
+  ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(20,38,63,.6)';
+  ctx.beginPath(); ctx.moveTo(-220, 16 * deep);
+  ctx.quadraticCurveTo(-192, 40 * deep, -152, 38 * deep); ctx.stroke();
+  if (toothy) {
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(20,38,63,.5)'; ctx.lineWidth = 1.4;
+    [[-216, 9], [-202, 14], [-188, 18], [-174, 21]].forEach(([x, y]) => {
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 7, y + 1); ctx.lineTo(x + 3, y + 12); ctx.closePath(); ctx.fill(); ctx.stroke();
     });
   }
-  // eye: iris ring, pupil, highlight (no lashes)
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-172, -34, 17, 0, 7); ctx.fill();
-  ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
-  ctx.fillStyle = '#7a5a22'; ctx.beginPath(); ctx.arc(-174, -34, 11, 0, 7); ctx.fill();
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-176, -34, 6.5, 0, 7); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-179, -38, 3, 0, 7); ctx.fill();
-  ctx.strokeStyle = 'rgba(20,38,63,.7)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(-172, -38, 20, Math.PI * 1.08, Math.PI * 1.72); ctx.stroke();
-  // mouth + jaw + teeth
-  ctx.fillStyle = '#7a2e35'; ctx.beginPath();
-  ctx.moveTo(-226, 4); ctx.quadraticCurveTo(-198, 36, -164, 28);
-  ctx.quadraticCurveTo(-196, 12, -226, 4); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
-  ctx.beginPath(); ctx.moveTo(-226, 4); ctx.quadraticCurveTo(-192, 20, -162, 24); ctx.stroke();
-  ctx.fillStyle = '#fff';
-  [[-216, 9], [-202, 14], [-188, 18]].forEach(([x, y]) => {
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 7, y + 2); ctx.lineTo(x + 3, y + 11); ctx.closePath(); ctx.fill();
-  });
-  // nostril + bubbles
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-202, -22, 3.2, 0, 7); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2.5;
-  [[-250, -22, 8], [-268, -50, 11], [-254, -82, 7]].forEach(([x, y, r]) => {
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
-  });
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-200, -20 * deep, 3, 0, 7); ctx.fill();
+  if (scale > 0.5) { // bubbles only on the hero, log cards stay clean
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2.5;
+    [[-252, -18, 8], [-270, -48, 11], [-256, -80, 7]].forEach(([x, y, r]) => {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+    });
+  }
   ctx.restore();
 }
 function drawFisher(x, y) {
@@ -690,6 +841,16 @@ function drawArena() {
       ctx.beginPath(); ctx.moveTo(sx, sy + 26); ctx.quadraticCurveTo(sx + 8, sy - 22, sx + 20, sy + 20); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(sx + 10, sy - 26, 4, 0, 7); ctx.fill();
     });
+    // foam wash where the hero thrashes at the surface
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.beginPath(); ctx.ellipse(fx + 30, 516, 300, 30, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 4;
+    [120, 210, 300].forEach(r => { ctx.beginPath(); ctx.ellipse(fx + 30, 516, r, r * 0.1, 0, 0.15, Math.PI - 0.15); ctx.stroke(); });
+    for (let i = 0; i < 12; i++) {
+      const dx = fx - 240 + i * 48, dy = 500 - (i % 4) * 18;
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.beginPath(); ctx.arc(dx, dy, 3.5 + (i % 3), 0, 7); ctx.fill();
+    }
     ctx.save(); ctx.translate(fx, fy); ctx.rotate(-0.07); ctx.translate(-fx, -fy);
     drawFish(fx, fy, f.boss ? 1.28 : 0.9, f.color, 1, f.name);
     ctx.restore();
@@ -698,6 +859,11 @@ function drawArena() {
     ctx.beginPath(); ctx.arc(mouthX + 4, mouthY + 8, 10, 3.6, 6.4); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(mouthX + 12, mouthY + 2); ctx.lineTo(mouthX + 20, mouthY - 6); ctx.stroke();
     ctx.fillStyle = RED; ctx.beginPath(); ctx.ellipse(mouthX - 12, mouthY - 4, 13, 6, -0.5, 0, 7); ctx.fill();
+    // giant numbers on the body, cream-outlined so they read over scales
+    [[-3,0],[3,0],[0,-3],[0,3]].forEach(([ox, oy]) => {
+      text(`${f.kg} kg`, fx + 30 + ox, fy - 40 + oy, 72, 'rgba(255,246,221,.9)', 'center', 900);
+      text(`+${f.kg * f.price}c`, fx + 30 + ox, fy + 42 + oy, 58, 'rgba(255,246,221,.9)', 'center', 900);
+    });
     text(`${f.kg} kg`, fx + 30, fy - 40, 72, INK, 'center', 900);
     text(`+${f.kg * f.price}c`, fx + 30, fy + 42, 58, RED, 'center', 900);
     rr(fx - 210, 196, 420, 46, 10, '#fff', INK);
@@ -814,7 +980,7 @@ function drawDex() {
     const spot = SPOTS.find(sp => sp.fish.some(f => f[0] === name));
     const row = spot.fish.find(f => f[0] === name);
     rr(x, y, 296, 104, 14, '#fff', INK);
-    drawFish(x + 76, y + 52, 0.2, spot.hue, 1, name);
+    drawFish(x + 78, y + 54, 0.205, spot.hue, 1, name);
     text(name, x + 148, y + 34, 15, INK, 'left', 900);
     text(`${row[1]} kg · ${row[2]}c/kg`, x + 148, y + 60, 15, TEAL, 'left', 800);
     text(spot.name, x + 148, y + 82, 12, '#8a8474', 'left', 700);
@@ -835,6 +1001,10 @@ function drawShop() {
     ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(x + 24, y + 92); ctx.quadraticCurveTo(x + 90, y + 30, x + 150, y + 22); ctx.stroke();
     ctx.fillStyle = '#2c3e63'; ctx.beginPath(); ctx.arc(x + 44, y + 84, 15, 0, 7); ctx.fill();
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 2.5;
+    [[86, 52], [112, 38], [136, 28]].forEach(([gx, gy]) => { ctx.beginPath(); ctx.arc(x + gx, y + gy, 5, 0, 7); ctx.stroke(); });
+    ctx.strokeStyle = 'rgba(20,38,63,.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + 44, y + 72); ctx.quadraticCurveTo(x + 100, y + 30, x + 152, y + 24); ctx.stroke();
     text(`${i + 1}. ${r.name}`, x + 176, y + 34, 20, INK, 'left', 900);
     text(`snap ${100 + r.snapMargin}% · power ${r.power}`, x + 176, y + 62, 17, TEAL, 'left', 800);
     text(eq ? 'EQUIPPED' : owned ? 'OWNED' : `${r.price}c`, x + 176, y + 90, 18, eq ? INK : RED, 'left', 900);
@@ -842,7 +1012,14 @@ function drawShop() {
   BAITS.forEach((b, i) => {
     const x = 24 + i * 250, y = 492;
     rr(x, y, 234, 76, 14, S.bait === i ? GOLD : '#fff', INK);
-    text(`${BAIT_KEYS[i]}. ${b.name}`, x + 117, y + 24, 17, INK, 'center', 900);
+    // lure icon: painted minnow body + treble hook
+    ctx.fillStyle = ['#b8a88a', '#e8e0c8', '#7ab84e', '#e87a3d', '#e8a2c0'][i];
+    ctx.beginPath(); ctx.ellipse(x + 34, y + 30, 20, 8, -0.3, 0, 7); ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x + 22, y + 26, 2.6, 0, 7); ctx.fill();
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x + 40, y + 46, 7, 3.4, 6.2); ctx.stroke();
+    text(`${BAIT_KEYS[i]}. ${b.name}`, x + 132, y + 24, 17, INK, 'center', 900);
     text(`boss +${Math.round(b.attract * 100)}% · tension x${b.damp}`, x + 117, y + 50, 15, TEAL, 'center', 800);
   });
   rr(24, 584, 1232, 52, 14, INK);
