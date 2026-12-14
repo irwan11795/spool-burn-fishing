@@ -110,7 +110,17 @@ const BAITS = [ // attract: added boss-hook chance. damp: tension climb. still: 
 const DAYS = 7;
 const RIVAL_DAYS = [3, 5, 7]; // SABLE MARA lands a boss as each of these nights ends (06:00)
 const SPECIES = SPOTS.reduce((n, s) => n + s.fish.length, 0); // 60
-console.assert(SPECIES === 60 && BOSSES.length === 12, 'footer counts must match data');
+const MATCHUPS = SPECIES * BAITS.length; // 300 species x bait pairings, each with a preferred bait
+const RIGS = RODS.length * BAITS.length; // 30 rod x bait rigs, snap x damp computed per rig
+console.assert(SPECIES === 60 && BOSSES.length === 12 && MATCHUPS === 300 && RIGS === 30,
+  'footer counts must match data');
+// Every species and boss has one preferred bait (by table index). Fishing
+// the preferred bait: +8% boss-hook chance and tension climbs 8% slower.
+const prefBait = idx => idx % BAITS.length;
+const baitMatches = f => f && prefBait(f.idx) === S.bait;
+const rigClimb = () => 26 * BAITS[S.bait].damp * (baitMatches(S.fish) ? 0.92 : 1); // tension/s while reeling
+const bossHookPct = () => Math.round((0.35 + BAITS[S.bait].attract +
+  (BOSSES.some(b => b.spot === S.spot && prefBait(BOSSES.indexOf(b)) === S.bait) ? 0.08 : 0)) * 100);
 
 // ---------- state ----------
 const S = {
@@ -157,13 +167,15 @@ function endNight() {
 }
 function hookFish() {
   const boss = BOSSES.find(b => b.spot === S.spot && !S.bossesLanded.includes(b.name));
-  if (boss && rng() < 0.35 + BAITS[S.bait].attract) {
-    return { name: boss.name, kg: boss.kg, price: boss.price, boss: true, color: boss.color };
+  const bIdx = boss ? BOSSES.indexOf(boss) : -1;
+  if (boss && rng() < 0.35 + BAITS[S.bait].attract + (prefBait(bIdx) === S.bait ? 0.08 : 0)) {
+    return { name: boss.name, kg: boss.kg, price: boss.price, boss: true, color: boss.color, idx: bIdx };
   }
   const table = SPOTS[S.spot].fish;
-  const [name, baseKg, price] = table[Math.floor(rng() * table.length)];
+  const ti = Math.floor(rng() * table.length);
+  const [name, baseKg, price] = table[ti];
   const kg = Math.max(1, Math.round(baseKg * (0.7 + rng() * 0.7)));
-  return { name, kg, price, boss: false, color: SPOTS[S.spot].hue };
+  return { name, kg, price, boss: false, color: SPOTS[S.spot].hue, idx: S.spot * 10 + ti };
 }
 function startFight(f) {
   S.fish = f; S.phase = 'fight'; S.tension = 38; S.dist = 26; S.stamina = 100; S.lineLeft = 40;
@@ -245,7 +257,7 @@ function update(now) {
         S.feinted = false;
         S.intent = [S.intent[1], pickIntent()[1]]; S.intentTimer = 3.2;
       }
-      if (holding) { S.tension += dt * 26 * bait.damp; S.dist -= dt * rod.power * (S.tension > 45 && S.tension < 85 ? 1 : 0.45); S.lineLeft = Math.min(40, S.lineLeft + dt * 5); }
+      if (holding) { S.tension += dt * rigClimb(); S.dist -= dt * rod.power * (S.tension > 45 && S.tension < 85 ? 1 : 0.45); S.lineLeft = Math.min(40, S.lineLeft + dt * 5); }
       else { S.tension -= dt * 30; S.dist += dt * 3.5; S.lineLeft -= dt * 2.5; } // GIVE LINE: tension falls, line strips
       if (S.tension >= 45 && S.tension <= 85) S.stamina -= dt * 11;
       S.tension = Math.max(0, S.tension); S.dist = Math.min(40, S.dist);
@@ -276,8 +288,8 @@ function chip(x, y, w, label, sub, fill, fg) {
 
 function drawBanner() {
   ctx.fillStyle = NAVY; ctx.fillRect(0, 0, W, 56);
-  text('EVERY RUN STRIPS 14m OF LINE — PALM (P) CUTS IT TO 2m, SNAP AT 0m',
-    W / 2, 29, 27, '#ffe9a8', 'center', 900);
+  text('EVERY RUN STRIPS 14m — PALM (P) → 2m · SNAP AT 0m',
+    W / 2, 29, 32, '#ffe9a8', 'center', 900);
 }
 function drawTitle() {
   ctx.fillStyle = CREAM; ctx.fillRect(0, 56, W, 52);
@@ -289,13 +301,13 @@ function drawTitle() {
 }
 function planLine() {
   const f = S.fish || S.landedFish;
-  if (f) return `PLAN: LINE 40m - RUN 14m = 26m LEFT · PALM (P) strip 14m→2m (+6+4) · ${f.kg} kg x ${f.price}c = CRATE + SELL +${f.kg * f.price}c`;
+  if (f) return `PLAN 40m − RUN 14m = 26m · PALM → 2m · ${f.kg}kg × ${f.price}c = +${f.kg * f.price}c`;
   const target = BOSSES.find(b => !S.bossesLanded.includes(b.name));
-  return `PLAN: cast → bite → ${target.name} RUNS: 40m - 14m = 26m · PALM (P) · ${target.kg} kg x ${target.price}c = +${target.kg * target.price}c`;
+  return `PLAN cast → ${target.name} RUNS 40−14=26m · PALM → 2m · +${target.kg * target.price}c`;
 }
 function drawPlan() {
   rr(16, 114, W - 32, 50, 10, INK);
-  text(planLine(), W / 2, 140, 21, '#ffe9a8', 'center', 900);
+  text(planLine(), W / 2, 140, 26, '#ffe9a8', 'center', 900);
 }
 
 // Painted night: star sky, moon-clock, clock tower, layered hills and sea.
@@ -373,51 +385,176 @@ function drawBackdrop() {
     ctx.moveTo(x, y); ctx.lineTo(x + 16, y - 22); ctx.stroke();
   }
 }
-function drawFish(cx, cy, scale, color, flip = 1) {
+// Painted, species-true fish: bluefin torpedo + yellow finlets + crescent
+// tail, marlin/swordfish bill + sail, catfish whiskers, gar snout,
+// arapaima red scales, tarpon silver plate scales — anatomy per name.
+function fishKind(name) {
+  const n = (name || '').toUpperCase();
+  if (/TUNA|BONITO|ALBACORE|SKIPJACK|WAHOO|MACKEREL/.test(n)) return 'tuna';
+  if (/MARLIN|SAILFISH|SWORDFISH/.test(n)) return 'billfish';
+  if (/CATFISH/.test(n)) return 'catfish';
+  if (/GAR/.test(n)) return 'gar';
+  if (/ARAPAIMA|AROWANA/.test(n)) return 'arapaima';
+  if (/TARPON|HERRING|SHAD/.test(n)) return 'tarpon';
+  if (/PIKE|BARRACUDA|PAYARA|TIGERFISH/.test(n)) return 'pike';
+  if (/FLOUNDER|HALIBUT|SOLE/.test(n)) return 'flat';
+  return 'perch';
+}
+function drawFish(cx, cy, scale, color, flip = 1, name = '') {
+  const kind = fishKind(name);
   ctx.save(); ctx.translate(cx, cy); ctx.scale(flip * scale, scale);
-  // flowing tail + fins, painted layers
-  ctx.fillStyle = color; ctx.globalAlpha = 0.85; ctx.beginPath();
-  ctx.moveTo(150, 0); ctx.quadraticCurveTo(245, -118, 268, -84); ctx.quadraticCurveTo(228, 0, 268, 84);
-  ctx.quadraticCurveTo(245, 118, 150, 0); ctx.fill(); ctx.globalAlpha = 1;
-  ctx.beginPath(); ctx.moveTo(-40, -96); ctx.quadraticCurveTo(50, -168, 118, -80);
-  ctx.quadraticCurveTo(34, -64, -40, -96); ctx.fill();
-  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-  const g = ctx.createLinearGradient(0, -120, 0, 120);
-  g.addColorStop(0, color); g.addColorStop(0.55, '#fdf3d8'); g.addColorStop(1, color);
-  ctx.fillStyle = g; ctx.beginPath();
-  ctx.moveTo(-222, 0); ctx.quadraticCurveTo(-96, -126, 92, -88); ctx.quadraticCurveTo(192, -42, 192, 0);
-  ctx.quadraticCurveTo(192, 42, 92, 88); ctx.quadraticCurveTo(-96, 126, -222, 0); ctx.fill();
-  ctx.lineWidth = 4.5; ctx.stroke();
-  // scale rows + sparkle spots
-  ctx.strokeStyle = 'rgba(20,38,63,.35)'; ctx.lineWidth = 2.5;
-  for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) {
-    ctx.beginPath(); ctx.arc(-46 + i * 42, -42 + j * 42, 25, 0.2, Math.PI - 0.2); ctx.stroke();
-  }
-  ctx.fillStyle = 'rgba(255,255,255,.75)';
-  [[-20, -58], [58, -30], [10, 44], [96, 30], [-84, 30]].forEach(([x, y]) => {
-    ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
-  });
-  // pectoral fin, gill, eye with lashes, toothed mouth
+  const deep = kind === 'flat' ? 0.62 : kind === 'pike' || kind === 'gar' ? 0.72 : 1;
+  const body = () => {
+    ctx.beginPath();
+    ctx.moveTo(-226, 0);
+    ctx.bezierCurveTo(-180, -92 * deep, -60, -124 * deep, 70, -96 * deep);
+    ctx.bezierCurveTo(150, -76 * deep, 196, -34, 200, 0);
+    ctx.bezierCurveTo(196, 34, 150, 76 * deep, 70, 96 * deep);
+    ctx.bezierCurveTo(-60, 124 * deep, -180, 92 * deep, -226, 0);
+    ctx.closePath();
+  };
+  // crescent/forked tail with fin rays
   ctx.fillStyle = color; ctx.beginPath();
-  ctx.moveTo(-64, 42); ctx.quadraticCurveTo(-8, 116, 52, 82); ctx.quadraticCurveTo(-16, 30, -64, 42); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = INK; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(-124, 0, 66, -1.1, 1.1); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-166, -30, 19, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-170, -30, 9, 0, 7); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-173, -34, 3.5, 0, 7); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
-  [[-182, -46, -192, -56], [-166, -50, -170, -62], [-150, -46, -146, -58]].forEach(([a, b, c, d]) => {
-    ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
-  });
+  if (kind === 'tuna' || kind === 'billfish') {
+    ctx.moveTo(168, -14); ctx.quadraticCurveTo(252, -128, 282, -138);
+    ctx.quadraticCurveTo(238, -30, 224, 0); ctx.quadraticCurveTo(238, 30, 282, 138);
+    ctx.quadraticCurveTo(252, 128, 168, 14);
+  } else {
+    ctx.moveTo(168, -20); ctx.quadraticCurveTo(246, -104, 272, -96);
+    ctx.quadraticCurveTo(232, 0, 272, 96); ctx.quadraticCurveTo(246, 104, 168, 20);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(20,38,63,.55)'; ctx.lineWidth = 2.5;
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath(); ctx.moveTo(182, i * 8);
+    ctx.quadraticCurveTo(232, i * 30, 268, i * 38); ctx.stroke();
+  }
+  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  // dorsal fin (sail for billfish) with rays
+  ctx.fillStyle = color; ctx.beginPath();
+  if (kind === 'billfish') {
+    ctx.moveTo(-120, -78); ctx.quadraticCurveTo(-30, -196, 120, -84);
+    ctx.quadraticCurveTo(0, -104, -120, -78);
+  } else if (kind === 'catfish' || kind === 'gar') {
+    ctx.moveTo(30, -84 * deep); ctx.quadraticCurveTo(96, -128 * deep, 140, -70 * deep);
+    ctx.quadraticCurveTo(80, -70 * deep, 30, -84 * deep);
+  } else {
+    ctx.moveTo(-70, -96 * deep); ctx.quadraticCurveTo(10, -168 * deep, 104, -84 * deep);
+    ctx.quadraticCurveTo(0, -86 * deep, -70, -96 * deep);
+  }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(20,38,63,.5)'; ctx.lineWidth = 2.5;
+  for (let i = 0; i < 7; i++) {
+    ctx.beginPath(); ctx.moveTo(-52 + i * 24, -92 * deep);
+    ctx.quadraticCurveTo(-30 + i * 22, -132 * deep, 2 + i * 16, -96 * deep); ctx.stroke();
+  }
+  // anal fin
+  ctx.fillStyle = color; ctx.beginPath();
+  ctx.moveTo(40, 88 * deep); ctx.quadraticCurveTo(104, 140 * deep, 148, 66 * deep);
+  ctx.quadraticCurveTo(92, 76 * deep, 40, 88 * deep); ctx.closePath(); ctx.fill();
+  ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+  // body: dark back -> silver belly, clipped scale rows + markings
+  const back = kind === 'tuna' ? '#1d4e89' : kind === 'arapaima' ? '#8a3b2e' : color;
+  const g = ctx.createLinearGradient(0, -124, 0, 124);
+  g.addColorStop(0, back); g.addColorStop(0.42, color);
+  g.addColorStop(0.62, '#eef3f6'); g.addColorStop(1, '#cfdde6');
+  body(); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); body(); ctx.clip();
+  // iridescent sheen band
+  const sheen = ctx.createLinearGradient(-226, -80, 200, 60);
+  sheen.addColorStop(0, 'rgba(255,255,255,0)'); sheen.addColorStop(0.45, 'rgba(255,255,255,.34)');
+  sheen.addColorStop(0.62, 'rgba(140,200,235,.18)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen; ctx.fillRect(-226, -130, 430, 260);
+  // scale rows (big plates for tarpon/arapaima, fine for tuna)
+  const sr = kind === 'tarpon' || kind === 'arapaima' ? 34 : 21;
+  ctx.lineWidth = 2.4;
+  for (let row = 0; row < 7; row++) {
+    for (let col = 0; col < 12; col++) {
+      const x = -150 + col * sr * 1.35 + (row % 2) * sr * 0.66;
+      const y = -84 * deep + row * sr * 1.05;
+      ctx.strokeStyle = kind === 'arapaima' ? 'rgba(255,120,90,.75)' : 'rgba(20,38,63,.34)';
+      ctx.beginPath(); ctx.arc(x, y, sr, 0.15, Math.PI - 0.15); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.4)';
+      ctx.beginPath(); ctx.arc(x, y - 3, sr, 0.5, Math.PI - 0.7); ctx.stroke();
+    }
+  }
+  // lateral line + species markings
+  ctx.strokeStyle = 'rgba(20,38,63,.55)'; ctx.lineWidth = 3; ctx.setLineDash([7, 6]);
+  ctx.beginPath(); ctx.moveTo(-190, -6); ctx.quadraticCurveTo(0, -22 * deep, 196, -4); ctx.stroke();
+  ctx.setLineDash([]);
+  if (kind === 'perch' || kind === 'pike') {
+    ctx.fillStyle = 'rgba(20,38,63,.28)';
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath(); ctx.ellipse(-70 + i * 52, 0, 13, 74 * deep, 0.18, 0, 7); ctx.fill();
+    }
+  }
+  if (kind === 'tuna') { // yellow finlets along the caudal peduncle
+    ctx.fillStyle = '#f2c14e';
+    for (let i = 0; i < 5; i++) {
+      const x = 96 + i * 22;
+      ctx.beginPath(); ctx.moveTo(x, -52 + i * 5); ctx.lineTo(x + 16, -76 + i * 7); ctx.lineTo(x + 20, -46 + i * 5); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x, 52 - i * 5); ctx.lineTo(x + 16, 76 - i * 7); ctx.lineTo(x + 20, 46 - i * 5); ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.restore();
+  body(); ctx.lineWidth = 4.5; ctx.strokeStyle = INK; ctx.stroke();
+  // pectoral fin with rays, pelvic fin
+  ctx.fillStyle = color; ctx.globalAlpha = 0.92; ctx.beginPath();
+  ctx.moveTo(-78, 34); ctx.quadraticCurveTo(-26, 122, 44, 96);
+  ctx.quadraticCurveTo(-30, 44, -78, 34); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.lineWidth = 3.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(20,38,63,.55)'; ctx.lineWidth = 2.5;
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath(); ctx.moveTo(-70, 40);
+    ctx.quadraticCurveTo(-30 + i * 12, 84, -4 + i * 11, 98 - i * 3); ctx.stroke();
+  }
+  // gill plate: double operculum curve + cheek shading
+  ctx.strokeStyle = INK; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.arc(-128, 0, 72 * deep, -1.12, 1.12); ctx.stroke();
+  ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(20,38,63,.6)';
+  ctx.beginPath(); ctx.arc(-112, 0, 72 * deep, -1.05, 1.05); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-144, 0, 72 * deep, -1.18, 1.18); ctx.stroke();
+  // bill / snout / whiskers by kind
+  ctx.strokeStyle = INK; ctx.fillStyle = color;
+  if (kind === 'billfish') {
+    ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-218, -4); ctx.lineTo(-330, -16); ctx.stroke();
+  } else if (kind === 'gar' || kind === 'pike') {
+    ctx.beginPath(); ctx.moveTo(-214, -16); ctx.lineTo(-306, -4); ctx.lineTo(-214, 20); ctx.closePath();
+    ctx.fill(); ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 6; i++) {
+      const x = -292 + i * 14;
+      ctx.beginPath(); ctx.moveTo(x, 2); ctx.lineTo(x + 6, 3); ctx.lineTo(x + 3, 12); ctx.closePath(); ctx.fill();
+    }
+  } else if (kind === 'catfish') {
+    ctx.lineWidth = 4; ctx.lineCap = 'round';
+    [[-216, 14, -300, 44], [-212, 22, -286, 74], [-216, -2, -296, -22]].forEach(([a, b, c, d]) => {
+      ctx.beginPath(); ctx.moveTo(a, b); ctx.quadraticCurveTo((a + c) / 2, b + 18, c, d); ctx.stroke();
+    });
+  }
+  // eye: iris ring, pupil, highlight (no lashes)
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-172, -34, 17, 0, 7); ctx.fill();
+  ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = '#7a5a22'; ctx.beginPath(); ctx.arc(-174, -34, 11, 0, 7); ctx.fill();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-176, -34, 6.5, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-179, -38, 3, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(20,38,63,.7)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(-172, -38, 20, Math.PI * 1.08, Math.PI * 1.72); ctx.stroke();
+  // mouth + jaw + teeth
   ctx.fillStyle = '#7a2e35'; ctx.beginPath();
-  ctx.moveTo(-222, 6); ctx.quadraticCurveTo(-196, 34, -168, 26); ctx.quadraticCurveTo(-196, 12, -222, 6); ctx.fill();
+  ctx.moveTo(-226, 4); ctx.quadraticCurveTo(-198, 36, -164, 28);
+  ctx.quadraticCurveTo(-196, 12, -226, 4); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(-226, 4); ctx.quadraticCurveTo(-192, 20, -162, 24); ctx.stroke();
   ctx.fillStyle = '#fff';
-  [[-214, 10], [-200, 16], [-186, 20]].forEach(([x, y]) => {
+  [[-216, 9], [-202, 14], [-188, 18]].forEach(([x, y]) => {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 7, y + 2); ctx.lineTo(x + 3, y + 11); ctx.closePath(); ctx.fill();
   });
-  // bubbles from the mouth
-  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2.5;
-  [[-246, -18, 8], [-262, -44, 11], [-252, -74, 7]].forEach(([x, y, r]) => {
+  // nostril + bubbles
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-202, -22, 3.2, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2.5;
+  [[-250, -22, 8], [-268, -50, 11], [-254, -82, 7]].forEach(([x, y, r]) => {
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
   });
   ctx.restore();
@@ -481,11 +618,13 @@ function drawArena() {
   text(SPOTS[S.spot].name, 24, 190, 24, '#ffe9a8', 'left', 900);
   text(`rod ${RODS[S.rod].name} · snap ${snapAt()}%`, 24, 218, 17, '#fff', 'left', 700);
   const rod = drawFisher(150, 392);
-  rr(16, 512, 252, 118, 10, 'rgba(255,246,221,.94)', INK);
-  text('LEDGER', 30, 532, 17, RED, 'left', 900);
-  text(`dex ${S.dex.size}/${SPECIES} · crate +${crateValue()}c`, 30, 558, 16, INK, 'left', 800);
-  text(`bait ${BAITS[S.bait].name} · chum x${S.chum}`, 30, 582, 16, INK, 'left', 800);
-  text(`rival ${S.rivalBosses}/3 · you ${S.bossesLanded.length}/3 · ${clockStr()}`, 30, 606, 16, INK, 'left', 800);
+  rr(16, 496, 308, 134, 10, 'rgba(255,246,221,.94)', INK);
+  text('RIG · LEDGER', 30, 516, 17, RED, 'left', 900);
+  text(`${RODS[S.rod].name.split(' ')[0]} snap ${snapAt()}% × ${BAITS[S.bait].name}`, 30, 542, 15, INK, 'left', 800);
+  const match = baitMatches(S.fish || S.landedFish);
+  text(`climb ${rigClimb().toFixed(1)}/s · boss hook ${bossHookPct()}%${match ? ' · BAIT MATCH ✓' : ''}`, 30, 566, 15, match ? TEAL : INK, 'left', 800);
+  text(`dex ${S.dex.size}/${SPECIES} · crate +${crateValue()}c · chum x${S.chum}`, 30, 590, 15, INK, 'left', 800);
+  text(`rival ${S.rivalBosses}/3 · you ${S.bossesLanded.length}/3 · ${clockStr()}`, 30, 612, 15, INK, 'left', 800);
   const f = S.fish || S.landedFish;
   const fx = 828, fy = 428;
   // bent rod under load + guides + reel with spool, handle, drag knob
@@ -534,7 +673,7 @@ function drawArena() {
       ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(sx + 10, sy - 26, 4, 0, 7); ctx.fill();
     });
     ctx.save(); ctx.translate(fx, fy); ctx.rotate(-0.07); ctx.translate(-fx, -fy);
-    drawFish(fx, fy, f.boss ? 1.14 : 0.82, f.color);
+    drawFish(fx, fy, f.boss ? 1.14 : 0.82, f.color, 1, f.name);
     ctx.restore();
     // barbed hook + lure at the mouth
     ctx.strokeStyle = GOLD; ctx.lineWidth = 4;
@@ -543,8 +682,8 @@ function drawArena() {
     ctx.fillStyle = RED; ctx.beginPath(); ctx.ellipse(mouthX - 12, mouthY - 4, 13, 6, -0.5, 0, 7); ctx.fill();
     text(`${f.kg} kg`, fx + 16, fy - 36, 66, INK, 'center', 900);
     text(`+${f.kg * f.price}c`, fx + 16, fy + 36, 54, RED, 'center', 900);
-    rr(fx - 270, 196, 540, 46, 10, '#fff', INK);
-    text(`${f.boss ? 'BOSS · ' : ''}${f.name} · ${f.kg} kg · LINE ${Math.max(0, Math.round(S.lineLeft))}m LEFT`, fx, 220, 21, INK, 'center', 900);
+    rr(fx - 210, 196, 420, 46, 10, '#fff', INK);
+    text(`${f.boss ? 'BOSS · ' : ''}${f.name}`, fx, 220, 24, INK, 'center', 900);
     const hint = m => m === 'RUN' ? 'strips 14m — PALM cuts to 2m!' : m === 'STRIKE' ? 'GIVE LINE or FEINT (X)' : m === 'DIVE' ? 'deep, -4m — REEL' : 'shake +10 — GIVE LINE';
     chip(fx - 238, 250, 230, `NEXT: ${S.intent[0]}`, hint(S.intent[0]), '#f6d8c8', INK);
     chip(fx + 8, 250, 230, `THEN: ${S.intent[1]}`, hint(S.intent[1]), '#fff', INK);
@@ -599,8 +738,8 @@ function drawArena() {
 }
 // Hand of action cards, each with its own drawn icon.
 function drawCard(x, y, label, sub, icon, fill, fg) {
-  rr(x, y, 188, 58, 10, fill, INK);
-  ctx.save(); ctx.translate(x + 30, y + 29);
+  rr(x, y, 164, 58, 10, fill, INK);
+  ctx.save(); ctx.translate(x + 24, y + 29);
   ctx.strokeStyle = fg; ctx.fillStyle = fg; ctx.lineWidth = 4; ctx.lineCap = 'round';
   if (icon === 'hold') { ctx.beginPath(); ctx.moveTo(-12, 12); ctx.lineTo(12, -12); ctx.stroke(); ctx.beginPath(); ctx.arc(-4, 4, 7, 0, 7); ctx.stroke(); }
   if (icon === 'slack') { ctx.beginPath(); ctx.moveTo(-14, -8); ctx.quadraticCurveTo(0, 14, 14, -8); ctx.stroke(); }
@@ -608,30 +747,31 @@ function drawCard(x, y, label, sub, icon, fill, fg) {
   if (icon === 'feint') { ctx.beginPath(); ctx.moveTo(-14, 10); ctx.quadraticCurveTo(2, -16, 14, 8); ctx.stroke(); ctx.beginPath(); ctx.moveTo(14, 8); ctx.lineTo(5, 7); ctx.moveTo(14, 8); ctx.lineTo(13, -2); ctx.stroke(); }
   if (icon === 'letgo') { ctx.beginPath(); ctx.arc(0, 0, 11, 0.6, 5.4); ctx.stroke(); ctx.beginPath(); ctx.moveTo(10, -8); ctx.lineTo(16, -14); ctx.stroke(); }
   ctx.restore();
-  text(label, x + 118, y + 18, 18, fg, 'center', 900);
-  text(sub, x + 118, y + 40, 13, fg, 'center', 700);
+  text(label, x + 102, y + 18, 16, fg, 'center', 900);
+  text(sub, x + 102, y + 40, 12, fg, 'center', 700);
 }
 function drawActions() {
   ctx.fillStyle = PAPER; ctx.fillRect(0, 648, W, 66);
   const cards = [
     ['REEL · HOLD', 'wind back +5m/s', 'hold'],
     ['GIVE LINE', 'ease · strips line', 'slack'],
-    [`PALM (P)`, 'cut strip 14m→2m', 'chum'],
+    ['PALM (P)', 'cut strip 14m→2m', 'chum'],
+    [`CHUM (C) x${S.chum}`, 'tension −18', 'chum'],
     [`FEINT (X)${S.feintCd > 0 ? ' ' + S.feintCd.toFixed(0) + 's' : ''}`, 'strike=0 · stam -8', 'feint'],
     ['LET GO (G)', S.phase === 'landed' ? 'release · calm water' : 'only after landing', 'letgo'],
   ];
-  cards.forEach(([a, b, icon], i) => drawCard(16 + i * 196, 652, a, b, icon,
-    i === 4 ? (S.phase === 'landed' ? GOLD : '#d8d2c0') : '#fff',
-    i === 4 && S.phase !== 'landed' ? '#8a8474' : INK));
-  rr(1004, 652, 260, 58, 10, INK);
+  cards.forEach(([a, b, icon], i) => drawCard(16 + i * 172, 652, a, b, icon,
+    i === 5 ? (S.phase === 'landed' ? GOLD : '#d8d2c0') : '#fff',
+    i === 5 && S.phase !== 'landed' ? '#8a8474' : INK));
+  rr(1048, 652, 216, 58, 10, INK);
   const nextRival = RIVAL_DAYS.find(d => d >= S.day);
-  text(`SABLE MARA ${S.rivalBosses}/3 · NIGHT ${nextRival ?? DAYS} END`, 1134, 672, 16, '#ffe9a8', 'center', 900);
-  text(`YOU ${S.bossesLanded.length}/3 · first to 3 wins the week`, 1134, 694, 14, '#fff', 'center', 700);
+  text(`SABLE MARA ${S.rivalBosses}/3 · NIGHT ${nextRival ?? DAYS}`, 1156, 672, 15, '#ffe9a8', 'center', 900);
+  text(`YOU ${S.bossesLanded.length}/3 · first to 3 wins`, 1156, 694, 13, '#fff', 'center', 700);
 }
 function drawFooter() {
   ctx.fillStyle = NAVY; ctx.fillRect(0, 714, W, 86);
-  text(`${SPECIES} REAL SPECIES · ${BOSSES.length} BOSSES · ${SPOTS.length} SPOTS · ${BAITS.length} BAITS · ${RODS.length} RODS · ${DAYS} NIGHTS`,
-    24, 736, 28, '#ffe9a8', 'left', 900);
+  text(`${SPECIES} SPECIES · ${BOSSES.length} BOSSES · ${MATCHUPS} BAIT MATCHUPS · ${RIGS} RIGS · ${SPOTS.length} SPOTS · ${DAYS} NIGHTS`,
+    24, 736, 27, '#ffe9a8', 'left', 900);
   const cur = (S.fish && S.fish.boss) ? S.fish.name : null;
   BOSSES.forEach((b, i) => {
     const x = 24 + (i % 6) * 208;
@@ -777,7 +917,7 @@ function preset(n) {
     'Walleye', 'Rainbow Trout', 'Albacore Tuna', 'Dorado', 'Halibut', 'Chinook Salmon',
     'Peacock Bass', 'Barramundi', 'Red Mullet', 'Permit', 'Muskellunge', 'Amberjack', 'Opah']);
   S.chainText = 'SELL CRATE = +315c → 699c\nBLUEFIN TUNA 180x4 = +720c → 1,419c\nATLANTIC TARPON 70x9 = +630c\n= 2,049c ≥ SPOOL SCEPTER 2,000c';
-  const bluefin = { name: 'BLUEFIN TUNA', kg: 180, price: 4, boss: true, color: BOSSES[0].color };
+  const bluefin = { name: 'BLUEFIN TUNA', kg: 180, price: 4, boss: true, color: BOSSES[0].color, idx: 0 };
   if (n === 1) { // boss hero mid-fight, needle held in the green
     S.mode = 'fish'; S.day = 4; S.hour = 0; S.coins = 699; S.spot = 0;
     S.crate = []; S.bossesLanded = []; S.fish = bluefin; S.phase = 'fight';
