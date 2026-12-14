@@ -319,78 +319,33 @@ function drawPlan() {
 
 // Painted night: star sky, moon-clock, clock tower, layered hills and sea.
 function drawBackdrop() {
-  const sky = ctx.createLinearGradient(0, 164, 0, 420);
-  sky.addColorStop(0, '#1b2f5e'); sky.addColorStop(0.6, '#33507e'); sky.addColorStop(1, '#7fa8c9');
-  ctx.fillStyle = sky; ctx.fillRect(0, 164, W, 290);
-  // stars (deterministic scatter)
-  for (let i = 0; i < 130; i++) {
-    const x = (i * 173 + 41) % W, y = 172 + (i * 67) % 210, r = 1 + (i % 3) * 0.7;
-    ctx.fillStyle = `rgba(255,244,200,${0.35 + (i % 5) * 0.13})`;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
-  }
-  // moon with clock face, hands on the sea clock
-  const mx = 508, my = 246, mr = 58;
-  const glow = ctx.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 2.1);
-  glow.addColorStop(0, 'rgba(255,233,168,.55)'); glow.addColorStop(1, 'rgba(255,233,168,0)');
-  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(mx, my, mr * 2.1, 0, 7); ctx.fill();
-  ctx.fillStyle = '#fdf3d8'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
-  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-  ctx.fillStyle = 'rgba(200,180,140,.5)';
-  [[-18,-12,11],[14,16,8],[20,-20,6],[-6,24,7]].forEach(([a,b,r])=>{ctx.beginPath();ctx.arc(mx+a,my+b,r,0,7);ctx.fill();});
-  // far hills
-  ctx.fillStyle = '#274268'; ctx.beginPath(); ctx.moveTo(0, 430);
-  ctx.quadraticCurveTo(220, 350, 460, 418); ctx.quadraticCurveTo(720, 478, 980, 404);
-  ctx.quadraticCurveTo(1140, 362, 1280, 420); ctx.lineTo(1280, 470); ctx.lineTo(0, 470); ctx.closePath(); ctx.fill();
-  const ha = (S.hour % 12) / 12 * Math.PI * 2;
-  // clock tower on the headland
-  const tx = 352, ty = 448;
-  ctx.fillStyle = '#1d3357';
-  ctx.beginPath(); ctx.moveTo(tx - 42, ty); ctx.lineTo(tx - 30, ty - 168); ctx.lineTo(tx + 30, ty - 168);
-  ctx.lineTo(tx + 42, ty); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
-  ctx.fillStyle = '#14263f'; ctx.beginPath();
-  ctx.moveTo(tx - 44, ty - 168); ctx.lineTo(tx, ty - 228); ctx.lineTo(tx + 44, ty - 168); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fdf3d8'; ctx.beginPath(); ctx.arc(tx, ty - 140, 24, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = RED; ctx.lineWidth = 4; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(tx, ty - 140); ctx.lineTo(tx + Math.sin(ha) * 15, ty - 140 - Math.cos(ha) * 15); ctx.stroke();
-  ctx.strokeStyle = INK; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(tx, ty - 140); ctx.lineTo(tx, ty - 158); ctx.stroke();
-  for (let i = 0; i < 3; i++) {
-    ctx.fillStyle = '#ffd166'; ctx.fillRect(tx - 9, ty - 96 + i * 34, 18, 22);
-    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(tx - 9, ty - 96 + i * 34, 18, 22);
-  }
-  // sea: layered gradient + wave strokes + moon glitter path
-  const sea = ctx.createLinearGradient(0, 440, 0, 648);
-  sea.addColorStop(0, '#3f7fae'); sea.addColorStop(0.5, '#2c6494'); sea.addColorStop(1, '#1d4a73');
-  ctx.fillStyle = sea; ctx.fillRect(0, 440, W, 208);
-  for (let i = 0; i < 34; i++) {
-    const x = (i * 197 + 30) % W, y = 458 + (i * 53) % 176;
-    ctx.strokeStyle = `rgba(220,240,255,${0.25 + (i % 4) * 0.12})`; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(x, y, 24 + (i % 3) * 8, 0.15, Math.PI - 0.15); ctx.stroke();
-  }
-  for (let i = 0; i < 16; i++) {
-    const y = 452 + i * 12, wdt = 26 + i * 7;
-    ctx.strokeStyle = 'rgba(255,233,168,.5)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(508 - wdt / 2 + (i % 3) * 8, y); ctx.lineTo(508 + wdt / 2 - (i % 2) * 10, y); ctx.stroke();
-  }
-  // foreground rocks, kelp and coral — depth in front of the action
-  ctx.fillStyle = '#173a5e';
-  [[0, 648, 180, 60], [1080, 648, 220, 74], [470, 648, 150, 40]].forEach(([x, y, w, h]) => {
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + w * 0.3, y - h, x + w * 0.62, y - h * 0.55);
-    ctx.quadraticCurveTo(x + w * 0.85, y - h * 0.8, x + w, y); ctx.closePath(); ctx.fill();
-  });
-  for (let i = 0; i < 14; i++) {
-    const x = 30 + i * 92, sway = (i % 3 - 1) * 14;
-    ctx.strokeStyle = i % 2 ? '#2e8b6e' : '#3aa655'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x, 648);
-    ctx.quadraticCurveTo(x + sway, 600, x - sway, 556 + (i % 4) * 12); ctx.stroke();
-  }
-  for (let i = 0; i < 9; i++) {
-    const x = 90 + i * 140, y = 634;
-    ctx.strokeStyle = i % 2 ? '#e87a5d' : '#e8a2c0'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 12, y - 26); ctx.moveTo(x, y); ctx.lineTo(x + 4, y - 34);
-    ctx.moveTo(x, y); ctx.lineTo(x + 16, y - 22); ctx.stroke();
-  }
+  // Painted dawn strike scene: layered sky, headland, open sea, foam bands.
+  const sky=ctx.createLinearGradient(0,164,0,470);
+  sky.addColorStop(0,'#173a63');sky.addColorStop(.45,'#2e6f92');sky.addColorStop(.78,'#e8a56b');sky.addColorStop(1,'#f7d9a0');
+  ctx.fillStyle=sky;ctx.fillRect(0,164,W,306);
+  const sun=ctx.createRadialGradient(1010,430,10,1010,430,260);
+  sun.addColorStop(0,'rgba(255,236,180,.95)');sun.addColorStop(.18,'rgba(255,190,110,.55)');sun.addColorStop(1,'rgba(255,170,90,0)');
+  ctx.fillStyle=sun;ctx.fillRect(700,164,580,306);
+  ctx.fillStyle='#fff0c4';ctx.beginPath();ctx.arc(1010,438,42,0,7);ctx.fill();
+  // distant headlands, two depths
+  ctx.fillStyle='rgba(38,78,110,.75)';ctx.beginPath();ctx.moveTo(0,452);
+  ctx.quadraticCurveTo(240,372,520,438);ctx.quadraticCurveTo(760,486,1040,420);ctx.quadraticCurveTo(1180,392,1280,428);
+  ctx.lineTo(1280,478);ctx.lineTo(0,478);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#1d4568';ctx.beginPath();ctx.moveTo(0,470);
+  ctx.quadraticCurveTo(300,414,620,464);ctx.quadraticCurveTo(940,506,1280,452);ctx.lineTo(1280,500);ctx.lineTo(0,500);ctx.closePath();ctx.fill();
+  // sea
+  const sea=ctx.createLinearGradient(0,452,0,648);
+  sea.addColorStop(0,'#3d88a8');sea.addColorStop(.35,'#256d94');sea.addColorStop(1,'#123f63');
+  ctx.fillStyle=sea;ctx.fillRect(0,452,W,196);
+  // sun glitter path
+  for(let i=0;i<22;i++){const y=462+i*8,w=30+i*9;ctx.strokeStyle=`rgba(255,224,160,${.55-i*.018})`;ctx.lineWidth=4;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(1010-w/2+(i%3)*14,y);ctx.lineTo(1010+w/2-(i%2)*18,y);ctx.stroke();}
+  // painted wave bands
+  for(let r=0;r<6;r++){const y=486+r*28;ctx.strokeStyle=`rgba(225,244,255,${.34-r*.035})`;ctx.lineWidth=5-r*.4;ctx.beginPath();
+    for(let x=-40;x<=1320;x+=80){const yy=y+Math.sin((x+r*70)/90)*7;x===-40?ctx.moveTo(x,yy):ctx.quadraticCurveTo(x-40,yy-10,x,yy);}ctx.stroke();}
+  // foreground foam flecks
+  for(let i=0;i<70;i++){const x=(i*181+37)%W,y=560+(i*47)%80;ctx.fillStyle=`rgba(255,255,255,${.18+(i%4)*.1})`;
+    ctx.beginPath();ctx.ellipse(x,y,10+(i%4)*7,2.6,0,0,7);ctx.fill();}
 }
 // Painted, species-true fish: countershaded metallic back, silver belly,
 // fine scale rows, fin rays, and the markings each real species carries —
@@ -777,11 +732,11 @@ function drawArena() {
   text(`${SPOTS[S.spot].name} · ${clockStr()}`, 166, 185, 18, '#ffe9a8', 'center', 900);
   const rod = drawFisher(150, 392);
   // One clean rig pill under the pier — no stacked ledger.
-  rr(16, 556, 330, 44, 22, 'rgba(255,246,221,.95)', INK);
+  // rig shown in GEAR tab; arena stays clean
   const match = baitMatches(S.fish || S.landedFish);
-  text(`${RODS[S.rod].name} · ${BAITS[S.bait].name}${match ? ' ✓ MATCH' : ''}`, 181, 579, 16, match ? TEAL : INK, 'center', 900);
+  
   const f = S.fish || S.landedFish;
-  const fx = S.phase === 'landed' ? 672 : 828, fy = 428;
+  const fx = S.phase === 'landed' ? 640 : 812, fy = 436;
   // bent rod under load + guides + reel with spool, handle, drag knob
   const bend = f ? 46 : 8;
   ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.lineCap = 'round';
@@ -824,7 +779,7 @@ function drawArena() {
   }
   const tipX = rod.tipX, tipY = rod.tipY + bend * 0.5;
   if (f) {
-    const mouthX = fx - 222 * (f.boss ? 1.28 : 0.9), mouthY = fy + 8;
+    const mouthX = fx - 222 * (f.boss ? 1.44 : 1.0), mouthY = fy + 8;
     const entryX = 618, entryY = 468;
     // taut line: reel -> rod tip -> splash entry -> hook in the mouth
     ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 6;
@@ -852,7 +807,7 @@ function drawArena() {
       ctx.beginPath(); ctx.arc(dx, dy, 3.5 + (i % 3), 0, 7); ctx.fill();
     }
     ctx.save(); ctx.translate(fx, fy); ctx.rotate(-0.07); ctx.translate(-fx, -fy);
-    drawFish(fx, fy, f.boss ? 1.28 : 0.9, f.color, 1, f.name);
+    drawFish(fx, fy, f.boss ? 1.44 : 1.0, f.color, 1, f.name);
     ctx.restore();
     // barbed hook + lure at the mouth
     ctx.strokeStyle = GOLD; ctx.lineWidth = 4;
@@ -864,8 +819,8 @@ function drawArena() {
       text(`${f.kg} kg`, fx + 30 + ox, fy - 40 + oy, 72, 'rgba(255,246,221,.9)', 'center', 900);
       text(`+${f.kg * f.price}c`, fx + 30 + ox, fy + 42 + oy, 58, 'rgba(255,246,221,.9)', 'center', 900);
     });
-    text(`${f.kg} kg`, fx + 30, fy - 40, 72, INK, 'center', 900);
-    text(`+${f.kg * f.price}c`, fx + 30, fy + 42, 58, RED, 'center', 900);
+    text(`${f.kg} kg`, fx + 30, fy - 42, 82, INK, 'center', 900);
+    text(`+${f.kg * f.price}c`, fx + 30, fy + 44, 64, RED, 'center', 900);
     rr(fx - 210, 196, 420, 46, 10, '#fff', INK);
     text(`${f.boss ? 'BOSS · ' : ''}${f.name}`, fx, 220, 24, INK, 'center', 900);
     const hint = m => m === 'RUN' ? 'strips 14m — PALM cuts to 2m!' : m === 'STRIKE' ? 'GIVE LINE or FEINT (X)' : m === 'DIVE' ? 'deep, -4m — REEL' : 'shake +10 — GIVE LINE';
@@ -923,7 +878,7 @@ function drawArena() {
   text(`${Math.round(S.tension)}%`, mx + 28, my - 16 - 0, 1, INK, 'center', 900);
   text(`snap ${snapAt()}`, mx + 28, snapY - 14, 13, RED, 'center', 800);
   if (f) { rr(728, 552, 200, 38, 10, INK); text(`STAMINA ${Math.max(0, Math.round(S.stamina))}%`, 828, 572, 20, '#ffe9a8', 'center', 900); }
-  if (S.msg) { rr(250, 600, 780, 40, 10, 'rgba(255,246,221,.96)', INK); text(S.msg, 640, 621, 17, INK, 'center', 700); }
+  if (S.msg && S.phase !== 'fight') { rr(250, 600, 780, 40, 10, 'rgba(255,246,221,.96)', INK); text(S.msg, 640, 621, 17, INK, 'center', 700); }
 }
 // Hand of action cards, each with its own drawn icon.
 function drawCard(x, y, label, sub, icon, fill, fg) {
@@ -940,34 +895,19 @@ function drawCard(x, y, label, sub, icon, fill, fg) {
   text(sub, x + 102, y + 40, 12, fg, 'center', 700);
 }
 function drawActions() {
-  ctx.fillStyle = PAPER; ctx.fillRect(0, 648, W, 66);
-  const cards = [
-    ['REEL · HOLD', 'wind back +5m/s', 'hold'],
-    ['GIVE LINE', 'ease · strips line', 'slack'],
-    ['PALM (P)', 'cut strip 14m→2m', 'chum'],
-    [`CHUM (C) x${S.chum}`, 'tension −18', 'chum'],
-    [`FEINT (X)${S.feintCd > 0 ? ' ' + S.feintCd.toFixed(0) + 's' : ''}`, 'strike=0 · stam -8', 'feint'],
-    ['LET GO (G)', S.phase === 'landed' ? 'release · calm water' : 'only after landing', 'letgo'],
-  ];
-  cards.forEach(([a, b, icon], i) => drawCard(16 + i * 172, 652, a, b, icon,
-    i === 5 ? (S.phase === 'landed' ? GOLD : '#d8d2c0') : '#fff',
-    i === 5 && S.phase !== 'landed' ? '#8a8474' : INK));
-  rr(1048, 652, 216, 58, 10, INK);
-  const nextRival = RIVAL_DAYS.find(d => d >= S.day);
-  text(`SABLE MARA ${S.rivalBosses}/3 · NIGHT ${nextRival ?? DAYS}`, 1156, 672, 15, '#ffe9a8', 'center', 900);
-  text(`YOU ${S.bossesLanded.length}/3 · first to 3 wins`, 1156, 694, 13, '#fff', 'center', 700);
+  ctx.fillStyle=PAPER;ctx.fillRect(0,648,W,66);
+  const cards=[['REEL · HOLD','wind back +5m/s','hold'],['PALM (P)','run 14m → 2m','chum'],['GIVE LINE','ease the drag','slack'],['FEINT (X)','next strike = 0','feint']];
+  cards.forEach(([a,b,icon],i)=>{const x=16+i*258;rr(x,652,242,58,12,i===1?GOLD:'#fff',INK);
+    text(a,x+121,672,21,INK,'center',900);text(b,x+121,696,15,INK,'center',700);});
+  rr(1048,652,216,58,12,INK);
+  const nextRival=RIVAL_DAYS.find(d=>d>=S.day);
+  text(`SABLE MARA ${S.rivalBosses}/3 · NIGHT ${nextRival ?? DAYS}`,1156,672,15,'#ffe9a8','center',900);
+  text(`YOU ${S.bossesLanded.length}/3 · first to 3 wins`,1156,694,13,'#fff','center',700);
 }
 function drawFooter() {
-  ctx.fillStyle = NAVY; ctx.fillRect(0, 714, W, 86);
-  text(`${SPECIES} SPECIES · ${BOSSES.length} BOSSES · ${MATCHUPS} BAIT MATCHUPS · ${RIGS} RIGS · ${SPOTS.length} SPOTS · ${DAYS} NIGHTS`,
-    24, 736, 27, '#ffe9a8', 'left', 900);
-  const cur = (S.fish && S.fish.boss) ? S.fish.name : null;
-  BOSSES.forEach((b, i) => {
-    const x = 24 + (i % 6) * 208;
-    const done = S.bossesLanded.includes(b.name) && b.name !== cur;
-    const label = b.name === cur ? `▶ ${b.name}` : done ? `✓ ${b.name}` : `${b.name} ${b.kg}kg`;
-    text(label, x, 766 + Math.floor(i / 6) * 22, 12, b.name === cur ? '#ffd166' : done ? '#9fe8c0' : '#cfe0f2', 'left', 800);
-  });
+  ctx.fillStyle=NAVY;ctx.fillRect(0,714,W,86);
+  text(`${SPECIES} SPECIES · ${BOSSES.length} BOSSES · ${MATCHUPS} BAIT MATCHUPS · ${RIGS} RIGS · ${SPOTS.length} SPOTS · ${DAYS} NIGHTS`,W/2,748,29,'#ffe9a8','center',900);
+  text('BLUEFIN 180kg · TARPON 70kg · BLACK MARLIN 220kg · SAILFISH 55kg · ARAPAIMA 140kg · MEKONG CATFISH 150kg',W/2,782,16,'#cfe0f2','center',800);
 }
 function drawDex() {
   // Fish log: clean catch-card grid, crate sell bar at the bottom.
